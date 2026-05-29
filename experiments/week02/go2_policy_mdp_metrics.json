@@ -1,0 +1,47 @@
+{
+  "samples": 1000,
+  "duration_s": 19.98,
+  "force_threshold_n": 40.0,
+  "tracking_error": {
+    "lin_vel_xy_mean_m_s": 0.04532950317300852,
+    "lin_vel_xy_p95_m_s": 0.07361871153116223,
+    "ang_vel_z_mean_rad_s": 0.04678652064595367,
+    "ang_vel_z_p95_rad_s": 0.10968234241008751
+  },
+  "action_smoothness": {
+    "mean_abs_delta": 0.24565811930451145,
+    "p95_abs_delta": 0.6990566104650497,
+    "max_abs_delta": 1.6121959984302523
+  },
+  "contact": {
+    "contact_ratio": {
+      "FL_foot": 0.372,
+      "FR_foot": 0.541,
+      "RL_foot": 0.452,
+      "RR_foot": 0.391
+    },
+    "transition_count": {
+      "FL_foot": 162,
+      "FR_foot": 161,
+      "RL_foot": 161,
+      "RR_foot": 160
+    },
+    "mean_force_n": {
+      "FL_foot": 39.33102991867065,
+      "FR_foot": 41.799386147499085,
+      "RL_foot": 38.24101249885559,
+      "RR_foot": 36.329290979862215
+    },
+    "max_force_n": {
+      "FL_foot": 124.76810455322266,
+      "FR_foot": 102.7270050048828,
+      "RL_foot": 132.8136444091797,
+      "RR_foot": 89.9901123046875
+    },
+    "all_feet_contact_ratio": 0.0,
+    "no_feet_contact_ratio": 0.005,
+    "diagonal_only_support_ratio": 0.717,
+    "fl_rr_only_support_ratio": 0.302,
+    "fr_rl_only_support_ratio": 0.415
+  }
+}
