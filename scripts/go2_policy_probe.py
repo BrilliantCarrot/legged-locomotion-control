@@ -26,6 +26,24 @@ parser.add_argument("--steps", type=int, default=1000)
 parser.add_argument("--sample_every", type=int, default=1)
 parser.add_argument("--env_index", type=int, default=0)
 parser.add_argument("--command_name", type=str, default="base_velocity")
+parser.add_argument(
+    "--action_scale",
+    type=float,
+    default=None,
+    help="Override env_cfg.actions.joint_pos.scale before creating the Isaac Lab environment.",
+)
+parser.add_argument(
+    "--actuator_stiffness",
+    type=float,
+    default=None,
+    help="Override Go2 base_legs actuator stiffness before creating the Isaac Lab environment.",
+)
+parser.add_argument(
+    "--actuator_damping",
+    type=float,
+    default=None,
+    help="Override Go2 base_legs actuator damping before creating the Isaac Lab environment.",
+)
 parser.add_argument("--output", type=str, default="/home/lyj/walking_robot_ws/experiments/week01/go2_policy_probe.csv")
 parser.add_argument(
     "--metadata", type=str, default="/home/lyj/walking_robot_ws/experiments/week01/go2_policy_probe_metadata.json"
@@ -68,6 +86,10 @@ def _as_float_list(tensor) -> list[float]:
     return [float(x) for x in tensor.detach().cpu().tolist()]
 
 
+def _as_nested_float_list(tensor) -> list:
+    return tensor.detach().cpu().tolist()
+
+
 def _select_foot_indices(body_names: list[str]) -> list[int]:
     foot_indices = [idx for idx, name in enumerate(body_names) if "foot" in name.lower()]
     if foot_indices:
@@ -88,6 +110,15 @@ def _resolve_checkpoint(agent_cfg: RslRlBaseRunnerCfg) -> str | None:
     return get_checkpoint_path(str(log_root_path.resolve()), agent_cfg.load_run, agent_cfg.load_checkpoint)
 
 
+def _get_leg_actuator_cfg(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg):
+    actuators = env_cfg.scene.robot.actuators
+    if "base_legs" in actuators:
+        return actuators["base_legs"]
+    if len(actuators) == 1:
+        return next(iter(actuators.values()))
+    raise KeyError(f"Could not select leg actuator from actuator keys: {list(actuators.keys())}")
+
+
 @hydra_task_config(args_cli.task, args_cli.agent)
 def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agent_cfg: RslRlBaseRunnerCfg) -> None:
     output_path = Path(args_cli.output)
@@ -100,6 +131,13 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
     env_cfg.seed = agent_cfg.seed
     env_cfg.sim.device = args_cli.device if args_cli.device is not None else env_cfg.sim.device
     env_cfg.sim.use_fabric = not args_cli.disable_fabric
+    if args_cli.action_scale is not None:
+        env_cfg.actions.joint_pos.scale = args_cli.action_scale
+    leg_actuator_cfg = _get_leg_actuator_cfg(env_cfg)
+    if args_cli.actuator_stiffness is not None:
+        leg_actuator_cfg.stiffness = args_cli.actuator_stiffness
+    if args_cli.actuator_damping is not None:
+        leg_actuator_cfg.damping = args_cli.actuator_damping
 
     resume_path = _resolve_checkpoint(agent_cfg)
     if not resume_path:
@@ -129,6 +167,7 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
     contact_body_names = list(contact_sensor.body_names)
     foot_contact_indices = _select_foot_indices(contact_body_names)
     foot_contact_names = [contact_body_names[idx] for idx in foot_contact_indices]
+    reward_term_names = [name for name, _ in raw_env.reward_manager.get_active_iterable_terms(env_index)]
 
     metadata = {
         "task": args_cli.task,
@@ -137,12 +176,22 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
         "steps": args_cli.steps,
         "sample_every": args_cli.sample_every,
         "command_name": args_cli.command_name,
+        "action_scale": float(env_cfg.actions.joint_pos.scale),
+        "action_scale_override": args_cli.action_scale is not None,
+        "actuator_stiffness": float(leg_actuator_cfg.stiffness),
+        "actuator_stiffness_override": args_cli.actuator_stiffness is not None,
+        "actuator_damping": float(leg_actuator_cfg.damping),
+        "actuator_damping_override": args_cli.actuator_damping is not None,
         "device": str(raw_env.device),
         "step_dt": float(raw_env.step_dt),
         "checkpoint": str(resume_path),
         "joint_names": joint_names,
+        "default_joint_pos": _as_float_list(robot.data.default_joint_pos[env_index]),
+        "joint_pos_limits": _as_nested_float_list(robot.data.joint_pos_limits[env_index]),
+        "soft_joint_pos_limits": _as_nested_float_list(robot.data.soft_joint_pos_limits[env_index]),
         "contact_body_names": contact_body_names,
         "foot_contact_names": foot_contact_names,
+        "reward_term_names": reward_term_names,
     }
     metadata_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
 
@@ -159,14 +208,23 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
         "base_ang_vel_b_x",
         "base_ang_vel_b_y",
         "base_ang_vel_b_z",
+        "projected_gravity_b_x",
+        "projected_gravity_b_y",
+        "projected_gravity_b_z",
         "tracking_error_lin_vel_xy",
         "tracking_error_ang_vel_z",
     ]
     columns += [f"action/{name}" for name in joint_names]
     columns += [f"joint_pos/{name}" for name in joint_names]
     columns += [f"joint_vel/{name}" for name in joint_names]
+    columns += [f"joint_acc/{name}" for name in joint_names]
+    columns += [f"applied_torque/{name}" for name in joint_names]
     columns += [f"contact_force_norm/{name}" for name in foot_contact_names]
     columns += [f"contact_state/{name}" for name in foot_contact_names]
+    columns += [f"contact_time/{name}" for name in foot_contact_names]
+    columns += [f"air_time/{name}" for name in foot_contact_names]
+    columns += [f"last_air_time/{name}" for name in foot_contact_names]
+    columns += [f"reward_direct/{name}" for name in reward_term_names]
 
     obs = env.get_observations()
     with output_path.open("w", newline="", encoding="utf-8") as csv_file:
@@ -183,14 +241,21 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
                 command = raw_env.command_manager.get_command(args_cli.command_name)[env_index]
                 lin_vel_b = robot.data.root_lin_vel_b[env_index]
                 ang_vel_b = robot.data.root_ang_vel_b[env_index]
+                projected_gravity_b = robot.data.projected_gravity_b[env_index]
                 root_state = robot.data.root_state_w[env_index]
                 joint_pos = robot.data.joint_pos[env_index]
                 joint_vel = robot.data.joint_vel[env_index]
+                joint_acc = robot.data.joint_acc[env_index]
+                applied_torque = robot.data.applied_torque[env_index]
                 action = actions[env_index]
 
                 contact_forces = contact_sensor.data.net_forces_w[env_index, foot_contact_indices, :]
                 contact_force_norms = torch.norm(contact_forces, dim=-1)
                 contact_states = contact_force_norms > 1.0
+                contact_time = contact_sensor.data.current_contact_time[env_index, foot_contact_indices]
+                air_time = contact_sensor.data.current_air_time[env_index, foot_contact_indices]
+                last_air_time = contact_sensor.data.last_air_time[env_index, foot_contact_indices]
+                reward_values = [value[0] for _, value in raw_env.reward_manager.get_active_iterable_terms(env_index)]
                 lin_error = torch.norm(command[:2] - lin_vel_b[:2])
                 yaw_error = torch.abs(command[2] - ang_vel_b[2])
 
@@ -201,13 +266,20 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
                     float(root_state[2].detach().cpu()),
                     *_as_float_list(lin_vel_b),
                     *_as_float_list(ang_vel_b),
+                    *_as_float_list(projected_gravity_b),
                     float(lin_error.detach().cpu()),
                     float(yaw_error.detach().cpu()),
                     *_as_float_list(action),
                     *_as_float_list(joint_pos),
                     *_as_float_list(joint_vel),
+                    *_as_float_list(joint_acc),
+                    *_as_float_list(applied_torque),
                     *_as_float_list(contact_force_norms),
                     *[int(x) for x in contact_states.detach().cpu().tolist()],
+                    *_as_float_list(contact_time),
+                    *_as_float_list(air_time),
+                    *_as_float_list(last_air_time),
+                    *reward_values,
                 ]
                 writer.writerow(row)
 

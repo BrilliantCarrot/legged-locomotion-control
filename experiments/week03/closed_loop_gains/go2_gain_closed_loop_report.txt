@@ -1,0 +1,14 @@
+Go2 closed-loop actuator gain comparison
+
+Runs: 3
+
+Per-run summary:
+- Kp 15.0, Kd 0.50, scale 0.25: mean XY error 0.1796 m/s, mean yaw error 0.1963 rad/s, action delta 0.3513, max torque usage 0.6085, PD saturation 0.0000
+- Kp 25.0, Kd 0.50, scale 0.25: mean XY error 0.0453 m/s, mean yaw error 0.0468 rad/s, action delta 0.2457, max torque usage 0.6246, PD saturation 0.0000
+- Kp 40.0, Kd 0.50, scale 0.25: mean XY error 0.0900 m/s, mean yaw error 0.0728 rad/s, action delta 0.2142, max torque usage 1.0000, PD saturation 0.0001
+
+Interpretation:
+- Kp controls how strongly position error becomes torque.
+- Kd controls damping against joint velocity.
+- The pretrained policy was trained around Kp=25.0, Kd=0.5, action_scale=0.25.
+- Large gain changes are robustness tests, not guaranteed performance improvements.

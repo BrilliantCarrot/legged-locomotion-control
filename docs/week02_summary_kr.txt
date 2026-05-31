@@ -1,0 +1,213 @@
+다족보행 로봇 프로젝트 2주차 정리
+Locomotion Task 구조 분석 / Reward 분석 / Joint Limit 분석
+
+작성일: 2026-05-30
+
+1. 목표
+=======
+
+2주차 목표는 Isaac Lab의 Unitree Go2 velocity tracking task를 MDP 관점에서 이해하는 것이었다.
+
+핵심 질문은 다음과 같다.
+
+- policy가 어떤 observation을 보는가?
+- command velocity는 어떤 형태인가?
+- policy action은 무엇을 의미하는가?
+- reward term들은 각각 어떤 제어 목적을 갖는가?
+- pretrained policy는 실제로 속도 명령을 얼마나 잘 따라가는가?
+- joint limit에 가까워지는 위험한 움직임이 있는가?
+
+
+2. 분석 대상
+============
+
+- Robot: Unitree Go2
+- Task: Isaac-Velocity-Flat-Unitree-Go2-Play-v0
+- Policy: Isaac Lab pretrained RSL-RL PPO policy
+- 입력 데이터:
+  - experiments/week01/go2_policy_probe.csv
+  - experiments/week01/go2_policy_probe_metadata.json
+
+
+3. 추가한 분석 코드
+===================
+
+Reward / Tracking 분석:
+
+- scripts/analyze_go2_reward_tracking.py
+
+이 스크립트는 command velocity와 measured base velocity를 비교하고, reward term별 기여도를 계산한다.
+
+Joint Limit 분석:
+
+- scripts/analyze_go2_joint_limits.py
+
+이 스크립트는 실제 관절 위치가 soft joint limit에 얼마나 가까이 갔는지 계산한다.
+
+Policy Probe 확장:
+
+- scripts/go2_policy_probe.py
+
+추가 로깅한 신호:
+
+- projected_gravity
+- joint_acc
+- applied_torque
+- contact_time / air_time / last_air_time
+- reward_direct/<reward_term>
+- default_joint_pos
+- joint_pos_limits / soft_joint_pos_limits
+
+
+4. MDP 구조
+===========
+
+Observation:
+
+- base_lin_vel: 3D
+- base_ang_vel: 3D
+- projected_gravity: 3D
+- velocity_commands: 3D
+- joint_pos: 12D
+- joint_vel: 12D
+- previous actions: 12D
+
+총 48차원 observation이다.
+
+Command:
+
+- target vx
+- target vy
+- target yaw-rate
+
+Action:
+
+- 12개 관절에 대한 joint-level action
+- 현재 구조에서는 torque 직접 명령이 아니라 joint position target으로 이어진다.
+
+
+5. Reward 구조
+==============
+
+주요 reward term과 제어 의미:
+
+- track_lin_vel_xy_exp: 명령한 평면 속도 추종
+- track_ang_vel_z_exp: 명령한 yaw-rate 추종
+- lin_vel_z_l2: 몸체의 위아래 튐 억제
+- ang_vel_xy_l2: roll/pitch 흔들림 억제
+- dof_torques_l2: torque 사용량 감소
+- dof_acc_l2: 관절 가속도 감소
+- action_rate_l2: policy 출력 변화율 감소
+- feet_air_time: 발 swing/contact timing shaping
+- flat_orientation_l2: 몸체 수평 유지
+- dof_pos_limits: joint limit 접근 억제
+
+중요한 점:
+
+reward tuning은 tracking, stability, smoothness, torque usage, gait 사이의 trade-off를 조절하는 작업이다.
+
+
+6. Reward / Tracking 결과
+=========================
+
+분석 rollout:
+
+- samples: 1000
+- duration: 19.98 s
+
+Tracking 성능:
+
+- mean XY velocity error: 0.0453 m/s
+- p95 XY velocity error: 0.0736 m/s
+- mean yaw-rate error: 0.0468 rad/s
+- p95 yaw-rate error: 0.1097 rad/s
+
+Direct Isaac Lab reward means:
+
+- track_lin_vel_xy_exp: 1.4793
+- track_ang_vel_z_exp: 0.7399
+- lin_vel_z_l2: -0.0099
+- ang_vel_xy_l2: -0.0044
+- dof_torques_l2: -0.0664
+- dof_acc_l2: -0.0197
+- action_rate_l2: -0.0131
+- feet_air_time: -0.0123
+- flat_orientation_l2: -0.0037
+- dof_pos_limits: 0.0000
+
+해석:
+
+track_lin_vel_xy_exp의 최대 기여는 1.5이고 평균은 약 1.48이다.
+track_ang_vel_z_exp의 최대 기여는 0.75이고 평균은 약 0.74이다.
+
+따라서 pretrained policy는 평지 velocity tracking 기준으로 매우 높은 baseline 성능을 보였다.
+
+
+7. Command 구간별 결과
+======================
+
+감지된 command change:
+
+- 9.98 s
+- 19.98 s
+
+구간 0:
+
+- 0.00 s ~ 9.96 s
+- mean XY error: 0.0468 m/s
+- mean yaw error: 0.0399 rad/s
+
+구간 1:
+
+- 9.98 s ~ 19.96 s
+- mean XY error: 0.0426 m/s
+- mean yaw error: 0.0535 rad/s
+
+해석:
+
+XY tracking은 두 구간 모두 안정적이다.
+두 번째 구간에서는 yaw tracking error가 조금 더 커졌다.
+이후 평가에서는 yaw-only, forward-only, forward+yaw 같은 고정 command 시나리오를 따로 봐야 한다.
+
+
+8. Joint Limit 분석 결과
+========================
+
+결과:
+
+- closest joint: FL_calf_joint
+- global min margin to soft limit: 0.2208 rad
+- any soft limit violation: False
+- max near-limit ratio: 0.0000
+
+해석:
+
+현재 rollout에서는 어떤 관절도 soft joint limit을 위반하지 않았다.
+0.1 rad 이내로 joint limit에 접근한 경우도 없었다.
+
+따라서 현재 단계에서는 dof_pos_limits reward를 활성화할 필요가 낮다.
+
+
+9. 면접 / 포트폴리오 핵심 문장
+==============================
+
+"Isaac Lab의 Unitree Go2 velocity tracking task를 MDP 관점에서 분석하고, policy observation, command, action, reward 구조를 정리했습니다."
+
+"Pretrained PPO policy rollout을 CSV로 기록하여 command velocity와 measured body velocity를 비교했고, 평균 XY velocity error 0.0453 m/s, 평균 yaw-rate error 0.0468 rad/s의 baseline 성능을 확인했습니다."
+
+"RewardManager의 direct reward term을 probe에 저장하도록 확장하여 tracking, stability, torque, joint acceleration, action smoothness, gait 관련 reward contribution을 정량 분석했습니다."
+
+"Joint limit 분석 결과 soft joint limit violation이 없고 최소 margin이 0.2208 rad였기 때문에, 현재 단계에서는 dof_pos_limits penalty를 활성화할 필요가 낮다고 판단했습니다."
+
+
+10. 2주차 완료 기준
+===================
+
+2주차는 다음을 완료했으므로 끝난 것으로 본다.
+
+- observation / command / action 구조 이해
+- reward term별 제어 의미 정리
+- tracking reward와 penalty의 실제 기여도 계산
+- command 구간별 tracking 성능 분석
+- joint limit 위험 여부 판단
+- 3주차 actuator / PD 분석으로 이어지는 연결점 확보

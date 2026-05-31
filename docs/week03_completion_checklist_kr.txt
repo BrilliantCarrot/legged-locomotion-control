@@ -1,0 +1,101 @@
+3주차 완료 체크리스트
+Actuator / PD / Joint Position Control
+
+작성일: 2026-05-31
+
+원래 계획 대비 완료 상태
+========================
+
+실습:
+
+- Go2 actuator config 분석: 완료
+- action -> joint position target 변환 구조 확인: 완료
+- PD torque 계산식 정리: 완료
+- policy action과 joint target, applied torque 관계 plot 생성: 완료
+- stiffness/damping 값이 큰 경우와 작은 경우의 의미 정리: 완료
+- 간단한 1-DOF PD 제어 예제 코드 작성: 완료
+
+측정 지표:
+
+- action magnitude: 완료
+- action rate: 완료
+- joint target range: 완료
+- joint position tracking error: 완료
+- applied torque magnitude: 완료
+- torque saturation 여부: 완료
+
+산출물:
+
+- PD actuator 구조 문서: docs/week03_actuator_pd_control_kr.txt
+- action-to-torque 흐름 다이어그램: 이 문서의 ASCII diagram
+- joint/action/torque plot: experiments/week03/action_target_torque/
+- 1-DOF PD control 예제 코드: scripts/simulate_1dof_pd.py
+
+
+Action-to-torque 흐름 다이어그램
+===============================
+
+PPO policy
+  |
+  | 48D observation
+  v
+Actor MLP
+  |
+  | 12D normalized action
+  v
+JointPositionAction
+  |
+  | q_target = q_default + action_scale * action
+  v
+Go2 DCMotor / PD actuator
+  |
+  | tau = Kp * (q_target - q) - Kd * qdot
+  v
+Torque-speed / effort clipping
+  |
+  | applied torque
+  v
+PhysX dynamics + foot contact
+  |
+  v
+robot motion / gait / next observation
+
+
+추가 산출물 경로
+================
+
+1-DOF PD 예제:
+
+- scripts/simulate_1dof_pd.py
+- experiments/week03/one_dof_pd/one_dof_pd_report.txt
+- experiments/week03/one_dof_pd/one_dof_pd_metrics.json
+- experiments/week03/one_dof_pd/one_dof_pd_response.png
+- experiments/week03/one_dof_pd/one_dof_pd_timeseries.csv
+
+Go2 action-target-torque plot:
+
+- scripts/plot_go2_action_target_torque.py
+- experiments/week03/action_target_torque/go2_action_target_torque_FL_hip_joint.png
+- experiments/week03/action_target_torque/go2_action_target_torque_FL_thigh_joint.png
+- experiments/week03/action_target_torque/go2_action_target_torque_FL_calf_joint.png
+- experiments/week03/action_target_torque/go2_action_target_torque_report.txt
+- experiments/week03/action_target_torque/go2_action_target_torque_metrics.json
+
+
+3주차 최종 결론
+===============
+
+현재 pretrained Go2 policy에서는 다음 설정이 가장 균형적이다.
+
+- action_scale = 0.25
+- Kp / stiffness = 25.0
+- Kd / damping = 0.5
+
+근거:
+
+- velocity tracking error가 가장 낮다.
+- torque saturation이 발생하지 않는다.
+- diagonal trot-like support가 가장 잘 유지된다.
+- action smoothness, torque usage, contact/gait pattern이 가장 균형적이다.
+
+따라서 3주차는 계획 기준 산출물을 모두 채운 것으로 본다.

@@ -1,0 +1,14 @@
+1-DOF PD control example
+
+Equation:
+torque = Kp * (q_target - q) - Kd * qdot
+
+Kp: 25.0
+Kd: 0.5
+Target position: 0.5 rad
+Effort limit: 23.5 Nm
+
+Final position error: -0.2633 rad
+Max abs position error: 0.5000 rad
+Max abs raw torque: 12.5000 Nm
+Saturation ratio: 0.0000

@@ -1,0 +1,380 @@
+[
+  {
+    "probe_dir": "/home/lyj/walking_robot_ws/experiments/week03/closed_loop/action_scale_0p20",
+    "label": "scale=0.20",
+    "action_scale": 0.2,
+    "actuator_stiffness": 25.0,
+    "actuator_damping": 0.5,
+    "samples": 1000,
+    "duration_s": 19.98,
+    "force_threshold_n": 40.0,
+    "mean_xy_error_m_s": 0.0715098215807229,
+    "mean_yaw_error_rad_s": 0.04137174390768628,
+    "mean_contact_force_n": 38.876998214960096,
+    "max_contact_force_n": 111.29349517822266,
+    "feet_air_time_reward_mean": -0.016127510093152515,
+    "feet_in_contact_mean": 1.729,
+    "zero_feet_ratio": 0.023,
+    "four_feet_ratio": 0.001,
+    "diagonal_only_support_ratio": 0.694,
+    "fl_rr_only_support_ratio": 0.309,
+    "fr_rl_only_support_ratio": 0.385,
+    "diagonal_pair_contact_ratio": 0.698,
+    "fl_rr_pair_contact_ratio": 0.31,
+    "fr_rl_pair_contact_ratio": 0.389,
+    "diagonal_only_balance_abs": 0.07600000000000001,
+    "front_pair_only_ratio": 0.0,
+    "hind_pair_only_ratio": 0.001,
+    "left_pair_only_ratio": 0.001,
+    "right_pair_only_ratio": 0.047,
+    "foot_metrics": {
+      "FL_foot": {
+        "stance_ratio": 0.314,
+        "transition_count": 158,
+        "mean_stance_duration_s": 0.07949367088607599,
+        "mean_swing_duration_s": 0.1714999999999999,
+        "mean_force_n": 33.848013033866884,
+        "max_force_n": 101.63235473632812
+      },
+      "FR_foot": {
+        "stance_ratio": 0.563,
+        "transition_count": 156,
+        "mean_stance_duration_s": 0.14435897435897443,
+        "mean_swing_duration_s": 0.110632911392405,
+        "mean_force_n": 42.89409645652771,
+        "max_force_n": 80.42183685302734
+      },
+      "RL_foot": {
+        "stance_ratio": 0.41,
+        "transition_count": 156,
+        "mean_stance_duration_s": 0.10512820512820503,
+        "mean_swing_duration_s": 0.14936708860759496,
+        "mean_force_n": 35.89845497131348,
+        "max_force_n": 111.29349517822266
+      },
+      "RR_foot": {
+        "stance_ratio": 0.442,
+        "transition_count": 158,
+        "mean_stance_duration_s": 0.11189873417721515,
+        "mean_swing_duration_s": 0.1395000000000001,
+        "mean_force_n": 42.867428398132326,
+        "max_force_n": 87.90447235107422
+      }
+    }
+  },
+  {
+    "probe_dir": "/home/lyj/walking_robot_ws/experiments/week03/closed_loop/action_scale_0p25",
+    "label": "scale=0.25",
+    "action_scale": 0.25,
+    "actuator_stiffness": 25.0,
+    "actuator_damping": 0.5,
+    "samples": 1000,
+    "duration_s": 19.98,
+    "force_threshold_n": 40.0,
+    "mean_xy_error_m_s": 0.04532950317300852,
+    "mean_yaw_error_rad_s": 0.04678652064595367,
+    "mean_contact_force_n": 38.92517988622188,
+    "max_contact_force_n": 132.8136444091797,
+    "feet_air_time_reward_mean": -0.01226125559955835,
+    "feet_in_contact_mean": 1.756,
+    "zero_feet_ratio": 0.005,
+    "four_feet_ratio": 0.0,
+    "diagonal_only_support_ratio": 0.717,
+    "fl_rr_only_support_ratio": 0.302,
+    "fr_rl_only_support_ratio": 0.415,
+    "diagonal_pair_contact_ratio": 0.724,
+    "fl_rr_pair_contact_ratio": 0.302,
+    "fr_rl_pair_contact_ratio": 0.422,
+    "diagonal_only_balance_abs": 0.11299999999999999,
+    "front_pair_only_ratio": 0.0,
+    "hind_pair_only_ratio": 0.0,
+    "left_pair_only_ratio": 0.023,
+    "right_pair_only_ratio": 0.007,
+    "foot_metrics": {
+      "FL_foot": {
+        "stance_ratio": 0.372,
+        "transition_count": 162,
+        "mean_stance_duration_s": 0.09185185185185175,
+        "mean_swing_duration_s": 0.15317073170731718,
+        "mean_force_n": 39.33102991867065,
+        "max_force_n": 124.76810455322266
+      },
+      "FR_foot": {
+        "stance_ratio": 0.541,
+        "transition_count": 161,
+        "mean_stance_duration_s": 0.1335802469135803,
+        "mean_swing_duration_s": 0.11333333333333326,
+        "mean_force_n": 41.799386147499085,
+        "max_force_n": 102.7270050048828
+      },
+      "RL_foot": {
+        "stance_ratio": 0.452,
+        "transition_count": 161,
+        "mean_stance_duration_s": 0.11160493827160486,
+        "mean_swing_duration_s": 0.13530864197530873,
+        "mean_force_n": 38.24101249885559,
+        "max_force_n": 132.8136444091797
+      },
+      "RR_foot": {
+        "stance_ratio": 0.391,
+        "transition_count": 160,
+        "mean_stance_duration_s": 0.09774999999999986,
+        "mean_swing_duration_s": 0.15037037037037046,
+        "mean_force_n": 36.329290979862215,
+        "max_force_n": 89.9901123046875
+      }
+    }
+  },
+  {
+    "probe_dir": "/home/lyj/walking_robot_ws/experiments/week03/closed_loop/action_scale_0p35",
+    "label": "scale=0.35",
+    "action_scale": 0.35,
+    "actuator_stiffness": 25.0,
+    "actuator_damping": 0.5,
+    "samples": 1000,
+    "duration_s": 19.98,
+    "force_threshold_n": 40.0,
+    "mean_xy_error_m_s": 0.05738178649218749,
+    "mean_yaw_error_rad_s": 0.07440378889814016,
+    "mean_contact_force_n": 38.9052680801861,
+    "max_contact_force_n": 120.0413818359375,
+    "feet_air_time_reward_mean": -0.0014099999777972693,
+    "feet_in_contact_mean": 1.706,
+    "zero_feet_ratio": 0.09,
+    "four_feet_ratio": 0.0,
+    "diagonal_only_support_ratio": 0.62,
+    "fl_rr_only_support_ratio": 0.254,
+    "fr_rl_only_support_ratio": 0.366,
+    "diagonal_pair_contact_ratio": 0.696,
+    "fl_rr_pair_contact_ratio": 0.254,
+    "fr_rl_pair_contact_ratio": 0.442,
+    "diagonal_only_balance_abs": 0.11199999999999999,
+    "front_pair_only_ratio": 0.001,
+    "hind_pair_only_ratio": 0.0,
+    "left_pair_only_ratio": 0.023,
+    "right_pair_only_ratio": 0.0,
+    "foot_metrics": {
+      "FL_foot": {
+        "stance_ratio": 0.435,
+        "transition_count": 166,
+        "mean_stance_duration_s": 0.10481927710843368,
+        "mean_swing_duration_s": 0.13452380952380946,
+        "mean_force_n": 44.588778723716736,
+        "max_force_n": 111.37950134277344
+      },
+      "FR_foot": {
+        "stance_ratio": 0.499,
+        "transition_count": 166,
+        "mean_stance_duration_s": 0.1202409638554216,
+        "mean_swing_duration_s": 0.11928571428571426,
+        "mean_force_n": 38.42255927658081,
+        "max_force_n": 107.05442810058594
+      },
+      "RL_foot": {
+        "stance_ratio": 0.466,
+        "transition_count": 166,
+        "mean_stance_duration_s": 0.11228915662650592,
+        "mean_swing_duration_s": 0.12714285714285722,
+        "mean_force_n": 41.419170268297194,
+        "max_force_n": 120.0413818359375
+      },
+      "RR_foot": {
+        "stance_ratio": 0.306,
+        "transition_count": 164,
+        "mean_stance_duration_s": 0.07463414634146337,
+        "mean_swing_duration_s": 0.1672289156626506,
+        "mean_force_n": 31.190564052149654,
+        "max_force_n": 111.1903076171875
+      }
+    }
+  },
+  {
+    "probe_dir": "/home/lyj/walking_robot_ws/experiments/week03/closed_loop_gains/kp_15p0_kd_0p5_scale_0p25",
+    "label": "kp=15.0,kd=0.50,scale=0.25",
+    "action_scale": 0.25,
+    "actuator_stiffness": 15.0,
+    "actuator_damping": 0.5,
+    "samples": 1000,
+    "duration_s": 19.98,
+    "force_threshold_n": 40.0,
+    "mean_xy_error_m_s": 0.17958516843989492,
+    "mean_yaw_error_rad_s": 0.19633136446401478,
+    "mean_contact_force_n": 34.355160337150096,
+    "max_contact_force_n": 102.17583465576172,
+    "feet_air_time_reward_mean": -0.0011374997645616529,
+    "feet_in_contact_mean": 1.45,
+    "zero_feet_ratio": 0.073,
+    "four_feet_ratio": 0.0,
+    "diagonal_only_support_ratio": 0.491,
+    "fl_rr_only_support_ratio": 0.15,
+    "fr_rl_only_support_ratio": 0.341,
+    "diagonal_pair_contact_ratio": 0.505,
+    "fl_rr_pair_contact_ratio": 0.15,
+    "fr_rl_pair_contact_ratio": 0.355,
+    "diagonal_only_balance_abs": 0.19100000000000003,
+    "front_pair_only_ratio": 0.0,
+    "hind_pair_only_ratio": 0.002,
+    "left_pair_only_ratio": 0.0,
+    "right_pair_only_ratio": 0.002,
+    "foot_metrics": {
+      "FL_foot": {
+        "stance_ratio": 0.154,
+        "transition_count": 156,
+        "mean_stance_duration_s": 0.039487179487179516,
+        "mean_swing_duration_s": 0.21417721518987326,
+        "mean_force_n": 26.691660027503968,
+        "max_force_n": 101.60013580322266
+      },
+      "FR_foot": {
+        "stance_ratio": 0.361,
+        "transition_count": 165,
+        "mean_stance_duration_s": 0.08698795180722887,
+        "mean_swing_duration_s": 0.15397590361445782,
+        "mean_force_n": 32.23330612206459,
+        "max_force_n": 75.3127670288086
+      },
+      "RL_foot": {
+        "stance_ratio": 0.454,
+        "transition_count": 157,
+        "mean_stance_duration_s": 0.11493670886075934,
+        "mean_swing_duration_s": 0.1382278481012659,
+        "mean_force_n": 38.06752668046951,
+        "max_force_n": 102.17583465576172
+      },
+      "RR_foot": {
+        "stance_ratio": 0.481,
+        "transition_count": 156,
+        "mean_stance_duration_s": 0.1233333333333333,
+        "mean_swing_duration_s": 0.131392405063291,
+        "mean_force_n": 40.42814851856232,
+        "max_force_n": 98.70771026611328
+      }
+    }
+  },
+  {
+    "probe_dir": "/home/lyj/walking_robot_ws/experiments/week03/closed_loop_gains/kp_25p0_kd_0p5_scale_0p25",
+    "label": "kp=25.0,kd=0.50,scale=0.25",
+    "action_scale": 0.25,
+    "actuator_stiffness": 25.0,
+    "actuator_damping": 0.5,
+    "samples": 1000,
+    "duration_s": 19.98,
+    "force_threshold_n": 40.0,
+    "mean_xy_error_m_s": 0.04532950317300852,
+    "mean_yaw_error_rad_s": 0.04678652064595367,
+    "mean_contact_force_n": 38.92517988622188,
+    "max_contact_force_n": 132.8136444091797,
+    "feet_air_time_reward_mean": -0.01226125559955835,
+    "feet_in_contact_mean": 1.756,
+    "zero_feet_ratio": 0.005,
+    "four_feet_ratio": 0.0,
+    "diagonal_only_support_ratio": 0.717,
+    "fl_rr_only_support_ratio": 0.302,
+    "fr_rl_only_support_ratio": 0.415,
+    "diagonal_pair_contact_ratio": 0.724,
+    "fl_rr_pair_contact_ratio": 0.302,
+    "fr_rl_pair_contact_ratio": 0.422,
+    "diagonal_only_balance_abs": 0.11299999999999999,
+    "front_pair_only_ratio": 0.0,
+    "hind_pair_only_ratio": 0.0,
+    "left_pair_only_ratio": 0.023,
+    "right_pair_only_ratio": 0.007,
+    "foot_metrics": {
+      "FL_foot": {
+        "stance_ratio": 0.372,
+        "transition_count": 162,
+        "mean_stance_duration_s": 0.09185185185185175,
+        "mean_swing_duration_s": 0.15317073170731718,
+        "mean_force_n": 39.33102991867065,
+        "max_force_n": 124.76810455322266
+      },
+      "FR_foot": {
+        "stance_ratio": 0.541,
+        "transition_count": 161,
+        "mean_stance_duration_s": 0.1335802469135803,
+        "mean_swing_duration_s": 0.11333333333333326,
+        "mean_force_n": 41.799386147499085,
+        "max_force_n": 102.7270050048828
+      },
+      "RL_foot": {
+        "stance_ratio": 0.452,
+        "transition_count": 161,
+        "mean_stance_duration_s": 0.11160493827160486,
+        "mean_swing_duration_s": 0.13530864197530873,
+        "mean_force_n": 38.24101249885559,
+        "max_force_n": 132.8136444091797
+      },
+      "RR_foot": {
+        "stance_ratio": 0.391,
+        "transition_count": 160,
+        "mean_stance_duration_s": 0.09774999999999986,
+        "mean_swing_duration_s": 0.15037037037037046,
+        "mean_force_n": 36.329290979862215,
+        "max_force_n": 89.9901123046875
+      }
+    }
+  },
+  {
+    "probe_dir": "/home/lyj/walking_robot_ws/experiments/week03/closed_loop_gains/kp_40p0_kd_0p5_scale_0p25",
+    "label": "kp=40.0,kd=0.50,scale=0.25",
+    "action_scale": 0.25,
+    "actuator_stiffness": 40.0,
+    "actuator_damping": 0.5,
+    "samples": 1000,
+    "duration_s": 19.98,
+    "force_threshold_n": 40.0,
+    "mean_xy_error_m_s": 0.08996664762869475,
+    "mean_yaw_error_rad_s": 0.0727604264586698,
+    "mean_contact_force_n": 39.10923253785074,
+    "max_contact_force_n": 113.58704376220705,
+    "feet_air_time_reward_mean": -0.008887522924691435,
+    "feet_in_contact_mean": 1.715,
+    "zero_feet_ratio": 0.045,
+    "four_feet_ratio": 0.0,
+    "diagonal_only_support_ratio": 0.64,
+    "fl_rr_only_support_ratio": 0.292,
+    "fr_rl_only_support_ratio": 0.348,
+    "diagonal_pair_contact_ratio": 0.695,
+    "fl_rr_pair_contact_ratio": 0.292,
+    "fr_rl_pair_contact_ratio": 0.403,
+    "diagonal_only_balance_abs": 0.055999999999999994,
+    "front_pair_only_ratio": 0.0,
+    "hind_pair_only_ratio": 0.0,
+    "left_pair_only_ratio": 0.009,
+    "right_pair_only_ratio": 0.001,
+    "foot_metrics": {
+      "FL_foot": {
+        "stance_ratio": 0.442,
+        "transition_count": 196,
+        "mean_stance_duration_s": 0.090204081632653,
+        "mean_swing_duration_s": 0.11272727272727256,
+        "mean_force_n": 44.68622956991196,
+        "max_force_n": 113.58704376220705
+      },
+      "FR_foot": {
+        "stance_ratio": 0.506,
+        "transition_count": 195,
+        "mean_stance_duration_s": 0.1032653061224488,
+        "mean_swing_duration_s": 0.1008163265306121,
+        "mean_force_n": 40.30078031849861,
+        "max_force_n": 102.0299301147461
+      },
+      "RL_foot": {
+        "stance_ratio": 0.413,
+        "transition_count": 195,
+        "mean_stance_duration_s": 0.0842857142857143,
+        "mean_swing_duration_s": 0.11979591836734683,
+        "mean_force_n": 40.738452176570895,
+        "max_force_n": 112.7975616455078
+      },
+      "RR_foot": {
+        "stance_ratio": 0.354,
+        "transition_count": 194,
+        "mean_stance_duration_s": 0.0729896907216494,
+        "mean_swing_duration_s": 0.13183673469387766,
+        "mean_force_n": 30.71146808642149,
+        "max_force_n": 93.3054428100586
+      }
+    }
+  }
+]

@@ -1,0 +1,42 @@
+Go2 reward/tracking analysis
+
+Samples: 1000
+Duration: 19.98 s
+Command changes: [9.98, 19.98]
+
+Overall tracking:
+- Mean XY velocity error: 0.0453 m/s
+- P95 XY velocity error: 0.0736 m/s
+- Mean yaw-rate error: 0.0468 rad/s
+- P95 yaw-rate error: 0.1097 rad/s
+- Mean available approximate reward: 2.0993
+
+Weighted reward means from logged signals:
+- track_lin_vel_xy_exp: 1.4779
+- track_ang_vel_z_exp: 0.7385
+- lin_vel_z_l2: -0.0099
+- ang_vel_xy_l2: -0.0044
+- action_rate_l2: -0.0130
+- dof_acc_l2: -0.0197
+- dof_torques_l2: -0.0664
+- flat_orientation_l2: -0.0037
+
+Direct Isaac Lab reward means:
+- track_lin_vel_xy_exp: 1.4793
+- track_ang_vel_z_exp: 0.7399
+- lin_vel_z_l2: -0.0099
+- ang_vel_xy_l2: -0.0044
+- dof_torques_l2: -0.0664
+- dof_acc_l2: -0.0197
+- action_rate_l2: -0.0131
+- feet_air_time: -0.0123
+- flat_orientation_l2: -0.0037
+- dof_pos_limits: 0.0000
+
+Unavailable reward terms:
+- dof_pos_limits: current weight is 0.0, so direct reward contribution is expected to be zero
+
+Segment metrics:
+- segment 0: 0.00s to 9.96s, mean XY error 0.0468 m/s, mean yaw error 0.0399 rad/s
+- segment 1: 9.98s to 19.96s, mean XY error 0.0426 m/s, mean yaw error 0.0535 rad/s
+- segment 2: 19.98s to 19.98s, mean XY error 0.6913 m/s, mean yaw error 0.1446 rad/s

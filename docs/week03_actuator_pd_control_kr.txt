@@ -1,0 +1,364 @@
+다족보행 로봇 프로젝트 3주차 정리
+Actuator / PD / Joint Position Control 분석
+
+작성일: 2026-05-30
+
+1. 목표
+=======
+
+3주차의 목표는 PPO policy action이 실제 다관절 제어 명령으로 어떻게 이어지는지 이해하는 것이다.
+
+2주차에서는 observation, command, reward 구조를 봤다.
+3주차에서는 action 이후의 흐름을 본다.
+
+핵심 흐름:
+
+policy action
+-> joint position target
+-> PD actuator torque
+-> DC motor torque limit
+-> PhysX dynamics
+-> robot motion
+
+
+2. Go2 action 구조
+==================
+
+현재 Isaac Lab Go2 task에서 policy는 torque를 직접 출력하지 않는다.
+policy는 12개 관절에 대한 action을 출력하고, 이 action은 joint position target으로 변환된다.
+
+변환식:
+
+q_target = q_default + action_scale * action
+
+Go2 task의 action scale:
+
+action_scale = 0.25
+
+따라서:
+
+q_target = q_default + 0.25 * action
+
+여기서 0.25는 더하는 값이 아니라 action에 곱하는 scale이다.
+action이 1.0이면 기본 자세에서 0.25 rad, 약 14.3도만큼 목표 관절각을 바꾼다.
+
+
+3. Go2 actuator 설정
+====================
+
+Isaac Lab의 Go2 actuator 설정:
+
+- actuator type: DCMotorCfg
+- stiffness: 25.0 Nm/rad
+- damping: 0.5 Nms/rad
+- effort_limit: 23.5 Nm
+- saturation_effort: 23.5 Nm
+- velocity_limit: 30.0 rad/s
+
+의미:
+
+- stiffness는 위치 오차에 대해 얼마나 강하게 목표 위치로 당기는지 결정한다.
+- damping은 관절 속도에 대해 얼마나 감쇠를 거는지 결정한다.
+- effort_limit은 모터가 낼 수 있는 torque 한계다.
+- velocity_limit은 속도에 따른 torque-speed clipping에 쓰인다.
+
+
+4. PD torque 식
+===============
+
+기본 식:
+
+tau_computed = Kp * (q_target - q) + Kd * (qdot_target - qdot) + tau_ff
+
+현재 joint position target 중심 해석에서는 qdot_target을 0으로 볼 수 있으므로:
+
+tau_computed ~= 25.0 * (q_target - q) - 0.5 * qdot
+
+해석:
+
+- q_target - q가 크면 목표 위치로 강하게 당긴다.
+- qdot이 크면 움직임을 줄이는 방향으로 감쇠 torque를 준다.
+
+즉 PD 제어는 "목표 위치로 보내되, 너무 튀거나 진동하지 않게 잡는 제어"다.
+
+
+5. DCMotor clipping
+===================
+
+PD 식이 40 Nm를 요구해도 모터 한계가 23.5 Nm라면 실제로 40 Nm를 줄 수 없다.
+이때 actuator model은 가능한 torque 범위 안으로 값을 자른다.
+
+이것을 clipping 또는 saturation이라고 한다.
+
+현재 baseline 분석 결과:
+
+- global max effort usage: 0.6200
+- global saturation ratio: 0.0000
+
+즉 현재 rollout에서는 모터 torque limit에 걸린 경우가 없었다.
+
+
+6. 추가한 분석 스크립트
+=======================
+
+기본 PD actuator 분석:
+
+- scripts/analyze_go2_actuator_pd.py
+
+출력:
+
+- experiments/week03/go2_pd_actuator_metrics.json
+- experiments/week03/go2_pd_actuator_report.txt
+- experiments/week03/go2_pd_actuator_timeseries.csv
+- experiments/week03/go2_pd_target_tracking.png
+- experiments/week03/go2_pd_actuator_summary.png
+
+주요 baseline 결과:
+
+- Global RMS position tracking error: 0.2169 rad
+- Global max abs position tracking error: 0.5945 rad
+- Global max effort usage: 0.6200
+- Global saturation ratio: 0.0000
+
+
+7. 면접 / 포트폴리오 핵심 문장
+==============================
+
+"Isaac Lab Go2 locomotion task에서 PPO policy는 torque를 직접 출력하지 않고, 12개 관절의 joint position target을 생성합니다."
+
+"이 target은 default joint position 기준으로 action scale 0.25를 곱해 계산되며, Go2 DCMotor actuator는 stiffness 25.0, damping 0.5의 PD model로 torque를 계산합니다."
+
+"Rollout 데이터를 이용해 target tracking error, torque usage, motor saturation ratio를 분석했고, 현재 baseline에서는 torque saturation이 발생하지 않음을 확인했습니다."
+
+
+8. Offline sensitivity 분석
+===========================
+
+추가 스크립트:
+
+- scripts/analyze_go2_pd_sensitivity.py
+
+출력:
+
+- experiments/week03/go2_pd_sensitivity_grid.csv
+- experiments/week03/go2_pd_sensitivity_grid.json
+- experiments/week03/go2_pd_sensitivity_report.txt
+- experiments/week03/go2_pd_sensitivity_sweeps.png
+
+주의:
+
+이 분석은 기존 rollout CSV 위에서 action_scale, Kp, Kd를 바꿔 계산하는 offline 분석이다.
+실제 Isaac Lab 환경에서 다시 걸어본 closed-loop 결과는 아니다.
+
+그래도 다음을 이해하는 데 유용하다.
+
+- action_scale이 커지면 target joint position이 얼마나 공격적으로 변하는가
+- Kp가 커지면 같은 position error에서 torque 요구량이 얼마나 커지는가
+- Kd가 커지면 빠른 관절 속도에 대한 damping torque가 얼마나 커지는가
+- 어떤 조합부터 motor torque saturation이 생길 가능성이 있는가
+
+
+9. Sensitivity 분석 결과
+========================
+
+Nominal baseline:
+
+- action_scale: 0.25
+- Kp / stiffness: 25.0
+- Kd / damping: 0.5
+- RMS position error: 0.2169 rad
+- max effort usage: 0.6200
+- saturation ratio: 0.0000
+
+Action scale sweep, Kp=25.0, Kd=0.5:
+
+- action_scale 0.10: RMS error 0.2455 rad, effort usage 0.6034, saturation 0.0000
+- action_scale 0.20: RMS error 0.2199 rad, effort usage 0.6080, saturation 0.0000
+- action_scale 0.25: RMS error 0.2169 rad, effort usage 0.6200, saturation 0.0000
+- action_scale 0.35: RMS error 0.2315 rad, effort usage 0.8535, saturation 0.0000
+- action_scale 0.50: RMS error 0.2940 rad, effort usage 1.0000, saturation 0.0005
+
+해석:
+
+현재 rollout 기준으로 action_scale 0.25는 무리한 torque를 만들지 않는다.
+action_scale을 0.35로 키우면 torque limit 사용률이 0.85까지 올라간다.
+action_scale 0.50에서는 일부 saturation이 나타난다.
+
+Kp sweep, action_scale=0.25, Kd=0.5:
+
+- Kp 15.0: effort usage 0.3705, saturation 0.0000
+- Kp 25.0: effort usage 0.6200, saturation 0.0000
+- Kp 40.0: effort usage 0.9818, saturation 0.0003
+- Kp 60.0: effort usage 1.0000, saturation 0.0959
+
+해석:
+
+Kp가 커지면 같은 position error에서도 torque 요구량이 빠르게 커진다.
+Kp 40부터 torque limit에 거의 닿고, Kp 60에서는 saturation이 명확히 생긴다.
+
+Kd sweep, action_scale=0.25, Kp=25.0:
+
+- Kd 0.2: effort usage 0.6275, saturation 0.0000
+- Kd 0.5: effort usage 0.6200, saturation 0.0000
+- Kd 1.0: effort usage 0.6353, saturation 0.0000
+
+해석:
+
+현재 rollout에서는 Kd 변화보다 Kp 변화가 torque demand에 더 큰 영향을 준다.
+
+
+10. 다음 단계
+=============
+
+다음 단계는 실제 closed-loop 실험으로 넘어가는 것이다.
+
+이를 위해 probe에 action_scale override 옵션을 추가했다.
+
+추가/수정 파일:
+
+- scripts/go2_policy_probe.py
+- scripts/isaaclab_go2_action_scale_probe.sh
+- scripts/isaaclab_go2_action_scale_sweep.sh
+- scripts/analyze_go2_action_scale_closed_loop.py
+
+실행 예:
+
+./scripts/isaaclab_go2_action_scale_sweep.sh 0.20 0.25 0.35
+
+이 명령은 각 action_scale 값에 대해 Isaac Lab Go2 policy probe를 실제로 다시 실행하고,
+결과를 다음 위치에 저장한다.
+
+experiments/week03/closed_loop/action_scale_*/
+
+이후 다음 비교 결과를 만든다.
+
+- go2_action_scale_closed_loop_summary.csv
+- go2_action_scale_closed_loop_summary.json
+- go2_action_scale_closed_loop_report.txt
+- go2_action_scale_closed_loop_comparison.png
+
+질문:
+
+- action_scale을 실제 task config에서 바꿔 Isaac Lab을 다시 실행하면 보행 안정성이 어떻게 변하는가?
+- Kp/Kd를 실제 actuator config에서 바꿔 재시뮬레이션하면 tracking, torque, contact pattern이 어떻게 변하는가?
+- offline 분석에서 saturation 가능성이 보인 조합이 실제 시뮬레이션에서도 불안정한가?
+
+주의:
+
+closed-loop 실험은 policy action 자체와 로봇 동역학이 다시 바뀐다.
+따라서 offline sensitivity는 사전 해석 도구이고, 최종 판단은 실제 재시뮬레이션으로 해야 한다.
+
+
+11. Closed-loop Kp/Kd 실험 준비
+===============================
+
+action_scale closed-loop 실험 다음 단계로, actuator gain도 실제 재시뮬레이션에서 바꿀 수 있도록 확장했다.
+
+추가/수정 파일:
+
+- scripts/go2_policy_probe.py
+- scripts/isaaclab_go2_gain_probe.sh
+- scripts/isaaclab_go2_gain_sweep.sh
+- scripts/analyze_go2_gain_closed_loop.py
+
+go2_policy_probe.py에 추가한 옵션:
+
+- --actuator_stiffness
+- --actuator_damping
+
+이 옵션은 Isaac Lab environment를 만들기 전에 Go2 leg actuator 설정을 override한다.
+
+개별 실행 예:
+
+./scripts/isaaclab_go2_gain_probe.sh 25.0 0.5 0.25
+
+작은 sweep 실행 예:
+
+./scripts/isaaclab_go2_gain_sweep.sh 0.25
+
+기본 sweep 조합:
+
+- Kp=15.0, Kd=0.5, action_scale=0.25
+- Kp=25.0, Kd=0.5, action_scale=0.25
+- Kp=40.0, Kd=0.5, action_scale=0.25
+
+결과 위치:
+
+experiments/week03/closed_loop_gains/
+
+생성되는 비교 파일:
+
+- go2_gain_closed_loop_summary.csv
+- go2_gain_closed_loop_summary.json
+- go2_gain_closed_loop_report.txt
+- go2_gain_closed_loop_comparison.png
+
+주의:
+
+pretrained policy는 기본적으로 Kp=25.0, Kd=0.5, action_scale=0.25 환경에 맞춰져 있다.
+따라서 Kp/Kd 변경 실험은 성능 개선 실험이라기보다, actuator gain 변화에 대한 policy robustness 실험으로 해석해야 한다.
+
+
+12. Contact / gait pattern 정밀 분석
+===================================
+
+action_scale과 Kp 변경 실험 후, 실제 발 접촉 패턴이 어떻게 바뀌는지 분석하기 위해 gait/contact 분석 스크립트를 추가했다.
+
+추가 파일:
+
+- scripts/analyze_go2_gait_contact.py
+
+실행:
+
+python3 scripts/analyze_go2_gait_contact.py
+
+출력 위치:
+
+experiments/week03/gait_contact/
+
+생성 파일:
+
+- go2_gait_contact_summary.csv
+- go2_gait_contact_summary.json
+- go2_gait_contact_report.txt
+- go2_gait_contact_summary.png
+- go2_contact_sequence_*.png
+
+분석 기준:
+
+- contact_force_norm > 40N 인 경우를 실제 지지 접촉으로 판단한다.
+
+보는 항목:
+
+- foot별 stance ratio
+- foot별 contact transition count
+- diagonal-only support ratio
+- FL/RR, FR/RL diagonal pair contact ratio
+- four-feet support ratio
+- no-feet ratio
+- 평균/최대 foot contact force
+- tracking error와 gait metric의 관계
+
+주요 결과:
+
+- scale=0.20: diagonal-only support 0.6940, mean feet in contact 1.73
+- scale=0.25: diagonal-only support 0.7170, mean feet in contact 1.76
+- scale=0.35: diagonal-only support 0.6200, mean feet in contact 1.71
+- Kp=15: diagonal-only support 0.4910, mean feet in contact 1.45
+- Kp=25: diagonal-only support 0.7170, mean feet in contact 1.76
+- Kp=40: diagonal-only support 0.6400, mean feet in contact 1.72
+
+해석:
+
+기본 설정인 action_scale=0.25, Kp=25.0, Kd=0.5에서 diagonal-only support ratio가 가장 높다.
+이는 tracking 성능뿐 아니라 trot-like diagonal support pattern도 가장 잘 유지된다는 뜻이다.
+
+Kp=15에서는 diagonal-only support가 0.4910으로 크게 낮아진다.
+이는 actuator가 너무 물렁해서 관절 목표를 충분히 따라가지 못하고, 안정적인 diagonal gait 유지도 어려워진 것으로 해석할 수 있다.
+
+Kp=40에서는 diagonal-only support가 0.6400으로 기본값보다 낮고, foot contact transition count가 크게 증가한다.
+이는 너무 큰 Kp가 contact switching을 더 자주 만들고, 보행 패턴을 더 예민하게 만든다는 신호다.
+
+결론:
+
+현재 pretrained Go2 policy에서는 action_scale=0.25, Kp=25.0, Kd=0.5가 tracking, torque, contact/gait pattern 측면에서 가장 균형적이다.

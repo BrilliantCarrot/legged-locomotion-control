@@ -1,0 +1,693 @@
+프로젝트명
+
+> Isaac Lab 기반 Legged Locomotion Control & Reinforcement Learning 프로젝트
+
+최종 목표:
+
+> Unitree Go2를 중심으로 다족보행 제어의 기본 개념(좌표계, 관절 구조, PD 제어, gait, contact, foot trajectory, IK)을 학습하고,
+> Isaac Lab에서 PPO 기반 velocity tracking policy를 학습/분석/개선한다.
+> 최종적으로는 RL locomotion policy를 단순히 실행하는 수준이 아니라,
+> observation/action/reward/termination, actuator/PD 구조, gait/contact, torque/smoothness/stability trade-off를 설명하고
+> 전통 제어 baseline과 RL policy를 비교할 수 있는 포트폴리오 수준의 프로젝트를 완성한다.
+
+핵심 방향:
+
+- 강화학습만 하는 프로젝트가 아니라 "다족보행 제어 + 강화학습" 프로젝트로 진행한다.
+- 매주 코드 산출물과 함께 반드시 제어 개념 정리 문서를 남긴다.
+- PPO를 돌리는 것보다 중요한 것은 policy가 무엇을 보고, 무엇을 출력하고, 어떤 reward를 최적화하며, 실제 로봇 동역학에서 어떤 trade-off가 생기는지 설명하는 것이다.
+- 중간에 전통 제어 요소(PD actuator, gait phase, foot trajectory, inverse kinematics)를 반드시 넣어서 제어 역량을 드러낸다.
+
+전체 구조:
+
+Planner / Command Generator
+-> desired vx, vy, yaw_rate
+-> RL Locomotion Policy or Classical Gait Controller
+-> joint position target
+-> PD / actuator model
+-> torque
+-> robot dynamics
+-> observation feedback
+
+============================================================
+1주차: 환경 구축 및 Go2 모델/기본 task 이해
+============================================================
+
+목표:
+
+- Isaac Sim / Isaac Lab / GPU 환경 구축
+- Unitree Go2 기본 locomotion task 실행
+- 로봇 모델과 기본 MDP 구조를 처음으로 파악
+- 실험 데이터 로깅 파이프라인 구축
+
+공부할 것:
+
+- Isaac Sim과 Isaac Lab의 차이
+- Unitree Go2 asset 구조
+- floating base
+- 12-DOF joint 구조
+- hip / thigh / calf joint 의미
+- foot contact sensor
+- joint position / velocity / acceleration / torque
+- headless simulation과 GUI simulation 차이
+
+실습:
+
+- Isaac Lab 설치 및 Go2 task registry 확인
+- pretrained Go2 PPO policy 실행
+- zero-action probe로 base/joint/contact 데이터 로깅
+- pretrained policy probe로 command/action/joint/contact 데이터 로깅
+- tracking/contact/action plot 생성
+- 1주차 한국어 정리 문서 작성
+
+측정 지표:
+
+- mean XY velocity tracking error
+- yaw-rate tracking error
+- base height range
+- contact force
+- diagonal support ratio
+
+산출물:
+
+- 환경 구축 문서
+- Go2 모델 구조 정리
+- MDP 기본 구조 문서
+- policy probe CSV
+- tracking/action/contact plot
+- 1주차 정리 txt
+
+현재 완료 상태:
+
+- Isaac Lab Go2 pretrained policy 실행 완료
+- policy probe 및 reward 분석 파이프라인 구축 완료
+- 1주차 summary 문서 작성 완료
+
+============================================================
+2주차: Locomotion Task 구조 분석 + Reward/제어 목적 해석
+============================================================
+
+목표:
+
+- RL locomotion task가 어떻게 구성되는지 이해
+- reward term이 실제 제어 목적과 어떻게 연결되는지 분석
+- tracking, torque, smoothness, orientation, gait reward를 실제 rollout 데이터와 연결
+
+공부할 것:
+
+- MDP
+- PPO 기본 구조
+- observation space
+- action space
+- command velocity tracking
+- reward shaping
+- termination condition
+- reward term과 제어 목표의 연결
+- tracking vs effort vs smoothness vs stability trade-off
+
+실습:
+
+- 기본 task 코드 분석
+- observation/action/reward/termination 표 작성
+- reward term별 수식 확인
+- policy probe에 다음 신호 추가 로깅
+  - joint_acc
+  - applied_torque
+  - projected_gravity
+  - contact_time / air_time / last_air_time
+  - direct Isaac Lab reward terms
+- reward breakdown 분석
+- command 구간별 tracking error 분석
+- joint position이 soft joint limit에 가까워지는지 분석
+
+측정 지표:
+
+- track_lin_vel_xy_exp
+- track_ang_vel_z_exp
+- dof_torques_l2
+- dof_acc_l2
+- action_rate_l2
+- feet_air_time
+- flat_orientation_l2
+- dof_pos_limits
+- command별 tracking error
+- joint limit margin
+
+산출물:
+
+- Observation / Action / Reward / Termination 표
+- reward breakdown report
+- reward term plot
+- command segment tracking plot
+- joint limit analysis report
+- 2주차 MDP/reward 분석 문서
+
+중요한 학습 포인트:
+
+- reward weight 0.0은 로봇 물리 값이 0이라는 뜻이 아니라, 해당 reward 항목이 최종 reward에 영향을 주지 않는다는 뜻이다.
+- dof_pos_limits는 바로 켜는 것이 아니라, 먼저 관절이 limit 근처까지 가는지 분석한 뒤 필요할 때 활성화한다.
+- pretrained policy가 tracking reward를 거의 최대에 가깝게 받는다면, 이후 개선 방향은 단순 tracking보다 effort, smoothness, gait quality, robustness 쪽으로 이동해야 한다.
+
+============================================================
+3주차: Actuator / PD 제어 / Joint Position Control 이해
+============================================================
+
+목표:
+
+- PPO policy action이 실제 로봇 제어 입력으로 어떻게 바뀌는지 이해
+- joint position target, PD actuator, torque의 관계를 이해
+- 다족보행 제어에서 저수준 제어기가 하는 역할을 학습
+
+공부할 것:
+
+- joint position control
+- PD control
+- stiffness / damping
+- motor torque limit
+- saturation effort
+- velocity limit
+- action scale
+- joint target offset
+- low-level controller vs high-level policy
+
+실습:
+
+- Go2 actuator config 분석
+- action -> joint position target 변환 구조 확인
+- PD torque 계산식 정리
+- policy action과 joint target, applied torque 관계 plot 생성
+- stiffness/damping 값이 큰 경우와 작은 경우의 의미 정리
+- 간단한 1-DOF PD 제어 예제 코드 작성
+
+측정 지표:
+
+- action magnitude
+- action rate
+- joint target range
+- joint position tracking error
+- applied torque magnitude
+- torque saturation 여부
+
+산출물:
+
+- PD actuator 구조 문서
+- action-to-torque 흐름 다이어그램
+- joint/action/torque plot
+- 1-DOF PD control 예제 코드
+
+포트폴리오 포인트:
+
+- "RL policy가 torque를 직접 출력하는 것이 아니라 joint position target을 출력하고, 저수준 PD actuator가 torque를 생성하는 구조를 분석했다."
+
+============================================================
+4주차: 다리 운동학 / Forward Kinematics / Inverse Kinematics 기초
+============================================================
+
+목표:
+
+- 다족보행에서 leg kinematics가 왜 중요한지 이해
+- Go2 한 다리의 hip/thigh/calf 구조를 분석
+- joint angle과 foot position의 관계를 이해
+- 간단한 planar leg IK를 직접 구현
+
+공부할 것:
+
+- coordinate frame
+- body frame / hip frame / foot frame
+- forward kinematics
+- inverse kinematics
+- 2-link planar leg
+- workspace
+- singularity
+- foot position control
+
+실습:
+
+- Go2 다리 관절 구조 정리
+- 단순화한 2D leg model 작성
+- forward kinematics 구현
+- inverse kinematics 구현
+- 원하는 foot position -> joint angle 계산
+- joint limit을 고려한 IK 결과 확인
+- foot trajectory를 joint trajectory로 변환
+
+측정 지표:
+
+- FK/IK position error
+- reachable workspace
+- joint limit violation
+- foot path smoothness
+
+산출물:
+
+- leg kinematics 설명 문서
+- FK/IK Python 예제
+- foot workspace plot
+- IK 기반 foot trajectory plot
+
+포트폴리오 포인트:
+
+- "RL locomotion만 사용하지 않고, 다리 운동학과 IK를 직접 구현하여 joint-space 제어와 task-space foot control의 관계를 이해했다."
+
+============================================================
+5주차: Classical Gait Generator + IK Baseline
+============================================================
+
+목표:
+
+- RL policy와 비교할 수 있는 간단한 전통 제어 baseline을 만든다.
+- trot gait phase, stance/swing, foot trajectory를 직접 설계한다.
+
+공부할 것:
+
+- gait phase
+- trot / walk / pace / bound
+- stance phase
+- swing phase
+- duty factor
+- phase offset
+- foot trajectory generator
+- Raibert-style foot placement 개념
+
+실습:
+
+- sinusoidal gait phase generator 구현
+- diagonal pair phase 설정
+  - FL + RR
+  - FR + RL
+- swing foot trajectory 생성
+- stance foot trajectory 생성
+- IK로 joint target 변환
+- Isaac Lab 또는 별도 kinematic simulation에서 foot path 확인
+- RL policy의 contact sequence와 classical gait sequence 비교
+
+측정 지표:
+
+- duty factor
+- diagonal support ratio
+- contact timing
+- foot clearance
+- foot trajectory smoothness
+- IK joint limit margin
+
+산출물:
+
+- classical trot gait generator 코드
+- foot trajectory plot
+- gait phase diagram
+- RL policy vs classical gait 비교 문서
+
+포트폴리오 포인트:
+
+- "PPO policy의 gait를 분석하는 것에 그치지 않고, trot gait generator와 IK 기반 joint target 생성기를 직접 구현해 전통 제어 baseline과 비교했다."
+
+============================================================
+6주차: Flat Terrain PPO Baseline 학습
+============================================================
+
+목표:
+
+- 평지에서 velocity command tracking policy를 직접 학습
+- pretrained policy와 직접 학습한 policy를 비교
+
+공부할 것:
+
+- PPO 학습 loop
+- policy network / value network
+- rollout buffer
+- advantage
+- reward curve
+- command sampling
+- checkpoint 관리
+
+실습:
+
+- flat terrain PPO 학습
+- 짧은 smoke training과 장시간 training 분리
+- vx, vy, yaw_rate 명령 추종 평가
+- checkpoint 저장
+- TensorBoard 또는 log plot 생성
+- pretrained checkpoint와 직접 학습 checkpoint 비교
+
+측정 지표:
+
+- reward curve
+- mean episode length
+- vx tracking error
+- vy tracking error
+- yaw-rate tracking error
+- fall rate
+- torque penalty
+- action smoothness
+
+산출물:
+
+- baseline 학습 결과표
+- reward curve
+- trained policy inference 영상
+- pretrained vs self-trained 비교표
+
+============================================================
+7주차: Baseline 평가 및 실패 케이스 분석
+============================================================
+
+목표:
+
+- baseline policy가 어떤 명령에서 잘 되고 어떤 명령에서 약한지 분석
+- 제어 관점에서 실패 원인을 분류
+
+공부할 것:
+
+- locomotion stability
+- body attitude
+- tracking RMSE
+- fall condition
+- command transition
+- transient response
+- steady-state error
+
+실습:
+
+- 고정 command scenario 구성
+  - forward only
+  - lateral only
+  - yaw only
+  - forward + yaw
+  - stop command
+- command step response 분석
+- 넘어지는 상황 수집
+- 실패 원인 분류
+- base roll/pitch/yaw response 분석
+
+측정 지표:
+
+- command별 tracking RMSE
+- transient response time
+- steady-state error
+- fall rate
+- base height error
+- roll/pitch angle range
+- torque peak
+
+산출물:
+
+- baseline 평가 리포트
+- command scenario별 plot
+- 실패 케이스 영상
+- 개선 필요 항목 목록
+
+============================================================
+8주차: Gait / Contact / Foot Slip 심화 분석
+============================================================
+
+목표:
+
+- 학습된 policy의 보행 패턴을 contact와 foot motion 관점에서 분석
+- gait quality를 정량화
+
+공부할 것:
+
+- trot gait
+- walk / pace / bound
+- stance phase
+- swing phase
+- duty factor
+- foot trajectory
+- foot slip
+- contact impulse
+
+실습:
+
+- 발별 contact state logging
+- contact sequence plot 생성
+- force threshold별 stance 분석
+- air_time / contact_time 분석
+- foot trajectory 시각화
+- foot slip 계산
+- body height, roll, pitch 분석
+
+측정 지표:
+
+- duty factor
+- contact timing
+- diagonal support ratio
+- foot slip ratio
+- foot clearance
+- base roll/pitch range
+- base height variation
+
+산출물:
+
+- gait contact plot
+- foot trajectory plot
+- foot slip report
+- gait 분석 문서
+- "trot gait 형성 여부" 정리
+
+============================================================
+9주차: Reward 개선 및 제어 안정성 튜닝
+============================================================
+
+목표:
+
+- 흔들림, 미끄러짐, 불필요한 관절 움직임, 과도한 토크를 줄인다.
+- tracking, effort, smoothness, stability 사이의 trade-off를 조절한다.
+
+공부할 것:
+
+- reward shaping
+- action smoothness penalty
+- torque/energy penalty
+- foot slip penalty
+- orientation penalty
+- feet air time
+- termination penalty
+- ablation 개념
+
+실습:
+
+- reward term 수정
+- action_rate_l2 조정
+- dof_torques_l2 조정
+- dof_acc_l2 조정
+- flat_orientation_l2 조정
+- 필요 시 dof_pos_limits 활성화
+- baseline vs improved policy 비교
+
+측정 지표:
+
+- tracking RMSE 변화
+- torque penalty 변화
+- action smoothness 변화
+- joint acceleration 변화
+- foot slip ratio 변화
+- roll/pitch 안정성 변화
+- fall rate 변화
+
+산출물:
+
+- reward 변경 전/후 비교표
+- improved policy 영상
+- reward tuning log
+- trade-off 분석 문서
+
+============================================================
+10주차: Rough Terrain / Slope / 외란 강건성
+============================================================
+
+목표:
+
+- 평지가 아닌 지형과 외란에서 locomotion robustness를 검증
+
+공부할 것:
+
+- rough terrain
+- slope walking
+- heightfield terrain
+- terrain curriculum
+- external push disturbance
+- disturbance recovery
+- domain randomization
+
+실습:
+
+- slope terrain 구성
+- uneven terrain 구성
+- random heightfield 테스트
+- external push disturbance 추가
+- friction / mass / motor strength randomization 적용
+- randomization 적용 전/후 비교
+
+측정 지표:
+
+- terrain별 success rate
+- terrain별 fall rate
+- tracking RMSE
+- base height variation
+- push recovery time
+- attitude recovery time
+- disturbance 후 fall rate
+
+산출물:
+
+- flat / slope / uneven terrain 비교표
+- push disturbance 결과표
+- robustness 평가 영상
+- domain randomization 설정표
+
+============================================================
+11주차: Navigation Command Interface 및 High-Level 연결
+============================================================
+
+목표:
+
+- 기존 AMR 자율주행 경험과 quadruped locomotion을 연결
+- high-level command generator와 low-level locomotion policy 구조를 설계
+
+공부할 것:
+
+- hierarchical control
+- high-level planner
+- low-level locomotion policy
+- velocity command interface
+- waypoint following
+- command smoothing
+- command saturation
+
+실습:
+
+- 목표점 기반 velocity command generator 구현
+- 현재 pose와 goal 차이로 vx, vy, yaw_rate 생성
+- command saturation / smoothing 적용
+- locomotion policy 입력과 연결
+- 장애물 없는 goal-reaching 테스트
+- 간단한 waypoint planner 또는 A* 연결
+
+구조:
+
+Goal Pose
+-> Command Generator
+-> desired vx, vy, yaw_rate
+-> RL Locomotion Policy
+-> Joint Command
+-> Quadruped Motion
+
+측정 지표:
+
+- goal reaching success rate
+- final position error
+- final yaw error
+- command tracking error
+- fall rate
+- command smoothness
+
+산출물:
+
+- navigation-locomotion 구조 다이어그램
+- goal-reaching 영상
+- command generator 설명 문서
+- ROS 2 interface 코드
+
+============================================================
+12주차: 최종 통합 평가 / Ablation / 포트폴리오 정리
+============================================================
+
+목표:
+
+- 프로젝트를 취업용 결과물로 정리
+- 왜 이 설계를 했는지 수치와 문서로 설명
+
+공부할 것:
+
+- ablation study
+- baseline comparison
+- reward term 영향 분석
+- randomization 영향 분석
+- terrain별 성능 비교
+- technical storytelling
+
+실습:
+
+- pretrained vs self-trained policy 비교
+- classical gait baseline vs RL policy 비교
+- baseline reward vs improved reward 비교
+- domain randomization on/off 비교
+- flat / slope / rough terrain 비교
+- disturbance on/off 비교
+- navigation scenario 반복 실험
+- README / 기술 리포트 / 면접 Q&A 작성
+
+최종 평가 시나리오:
+
+- Flat terrain velocity tracking
+- Classical trot gait baseline
+- RL policy inference
+- Slope walking
+- Uneven terrain walking
+- Push disturbance recovery
+- Goal-reaching navigation
+
+측정 지표:
+
+- velocity tracking RMSE
+- yaw-rate tracking RMSE
+- fall rate
+- episode success rate
+- foot slip ratio
+- base roll/pitch range
+- torque usage
+- action smoothness
+- disturbance recovery time
+- navigation success rate
+
+산출물:
+
+- 최종 결과표
+- ablation 결과표
+- 실패 케이스 분석
+- 프로젝트 기술 리포트
+- README
+- 포트폴리오 페이지
+- 최종 발표용 영상/GIF
+- 면접 Q&A 문서
+
+============================================================
+12주 플랜의 핵심 흐름
+============================================================
+
+1~2주차:
+
+- 환경 구축
+- Go2 task 구조 이해
+- reward/MDP 분석
+
+3~5주차:
+
+- PD actuator
+- leg kinematics
+- IK
+- classical gait generator
+
+6~9주차:
+
+- PPO baseline 학습
+- 평가
+- gait/contact 심화 분석
+- reward tuning
+
+10~11주차:
+
+- rough terrain
+- disturbance
+- domain randomization
+- navigation command interface
+
+12주차:
+
+- ablation
+- 최종 평가
+- 포트폴리오/면접 정리
+
+이 개정 플랜의 핵심은 "PPO를 실행했다"가 아니라,
+"다족보행 제어 시스템을 이해하고, 전통 제어 요소와 RL policy를 모두 다루며,
+데이터 기반으로 locomotion 성능을 분석하고 개선했다"라고 설명할 수 있게 만드는 것이다.
+

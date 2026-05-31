@@ -6,7 +6,6 @@ bags/
 maps/
 *.data
 *.posegraph
-*.cfg
 
 __pycache__/
 *.py[cod]
@@ -42,6 +41,11 @@ obj/
 .DS_Store
 Thumbs.db
 *.zip
+.~lock.*#
+*.swp
+*.swo
+core
+core.*
 
 *.gv
 *.pdf

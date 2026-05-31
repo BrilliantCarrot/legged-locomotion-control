@@ -67,7 +67,9 @@ pretrained checkpoint when available.
 - First task: `Isaac-Velocity-Flat-Unitree-Go2-Play-v0`
 - Notes: [docs/go2_model_and_task.md](docs/go2_model_and_task.md)
 - Week 01 report: [docs/week01_report.md](docs/week01_report.md)
+- Week 01 Korean summary: [docs/week01_summary_kr.txt](docs/week01_summary_kr.txt)
 - Week 02 plan: [docs/week02_mdp_analysis.md](docs/week02_mdp_analysis.md)
+- Week 02 Korean summary: [docs/week02_summary_kr.txt](docs/week02_summary_kr.txt)
 
 ## Signal Probe
 
@@ -100,4 +102,40 @@ Analyze the policy rollout for Week 02 MDP metrics:
 
 ```bash
 python3 scripts/analyze_go2_policy_probe.py
+python3 scripts/analyze_go2_reward_tracking.py
+python3 scripts/analyze_go2_joint_limits.py
 ```
+
+Analyze the Week 03 actuator and PD-control path:
+
+```bash
+python3 scripts/analyze_go2_actuator_pd.py
+python3 scripts/analyze_go2_pd_sensitivity.py
+```
+
+Run closed-loop action-scale probes from a normal GPU terminal:
+
+```bash
+./scripts/isaaclab_go2_action_scale_sweep.sh 0.20 0.25 0.35
+```
+
+Run closed-loop actuator-gain probes:
+
+```bash
+./scripts/isaaclab_go2_gain_sweep.sh 0.25
+```
+
+Analyze contact/gait patterns from the closed-loop runs:
+
+```bash
+python3 scripts/analyze_go2_gait_contact.py
+```
+
+Generate Week 03 completion artifacts:
+
+```bash
+python3 scripts/plot_go2_action_target_torque.py
+python3 scripts/simulate_1dof_pd.py
+```
+
+Notes: [docs/week03_actuator_pd_control_kr.txt](docs/week03_actuator_pd_control_kr.txt)

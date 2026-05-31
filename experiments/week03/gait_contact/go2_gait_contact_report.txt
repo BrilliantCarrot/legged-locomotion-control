@@ -1,0 +1,18 @@
+Go2 gait/contact analysis
+
+Runs: 6
+Force threshold: 40.0 N
+
+Per-run summary:
+- scale=0.20: XY error 0.0715 m/s, yaw error 0.0414 rad/s, diagonal-only 0.6940, four-feet 0.0010, mean feet 1.73, max force 111.3 N
+- scale=0.25: XY error 0.0453 m/s, yaw error 0.0468 rad/s, diagonal-only 0.7170, four-feet 0.0000, mean feet 1.76, max force 132.8 N
+- scale=0.35: XY error 0.0574 m/s, yaw error 0.0744 rad/s, diagonal-only 0.6200, four-feet 0.0000, mean feet 1.71, max force 120.0 N
+- kp=15.0,kd=0.50,scale=0.25: XY error 0.1796 m/s, yaw error 0.1963 rad/s, diagonal-only 0.4910, four-feet 0.0000, mean feet 1.45, max force 102.2 N
+- kp=25.0,kd=0.50,scale=0.25: XY error 0.0453 m/s, yaw error 0.0468 rad/s, diagonal-only 0.7170, four-feet 0.0000, mean feet 1.76, max force 132.8 N
+- kp=40.0,kd=0.50,scale=0.25: XY error 0.0900 m/s, yaw error 0.0728 rad/s, diagonal-only 0.6400, four-feet 0.0000, mean feet 1.72, max force 113.6 N
+
+Interpretation guide:
+- diagonal-only support means only FL/RR or FR/RL are above the force threshold.
+- high four-feet ratio can indicate a more planted, less dynamic support pattern.
+- high transition count means the foot contact state is switching frequently.
+- compare these metrics with tracking error and torque usage before changing gains.

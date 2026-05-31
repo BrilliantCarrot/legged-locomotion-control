@@ -1,0 +1,41 @@
+Go2 offline PD sensitivity analysis
+
+Important limitation:
+This is an offline analysis on a fixed rollout CSV. It does not replace a closed-loop Isaac Lab rerun.
+Use it to understand command/torque-demand trends before changing the simulator config.
+
+Scenarios: 60
+Nominal action_scale: 0.250
+Nominal stiffness Kp: 25.000
+Nominal damping Kd: 0.500
+
+Nominal baseline:
+- RMS position error: 0.2169 rad
+- Max abs position error: 0.5945 rad
+- Max effort usage: 0.6200
+- Saturation ratio: 0.0000
+
+Top torque-demand scenarios:
+- scale_0.100_kp_60.0_kd_1.00: effort usage 1.0000, saturation 0.1102, RMS error 0.2455 rad
+- scale_0.100_kp_60.0_kd_0.20: effort usage 1.0000, saturation 0.0988, RMS error 0.2455 rad
+- scale_0.100_kp_60.0_kd_0.50: effort usage 1.0000, saturation 0.1006, RMS error 0.2455 rad
+- scale_0.200_kp_60.0_kd_0.50: effort usage 1.0000, saturation 0.0909, RMS error 0.2199 rad
+- scale_0.200_kp_60.0_kd_1.00: effort usage 1.0000, saturation 0.0933, RMS error 0.2199 rad
+
+Scenarios with torque saturation:
+- scale_0.500_kp_60.0_kd_0.20: saturation 0.2043, effort usage 1.0000
+- scale_0.500_kp_60.0_kd_0.50: saturation 0.1995, effort usage 1.0000
+- scale_0.500_kp_60.0_kd_1.00: saturation 0.1874, effort usage 1.0000
+- scale_0.350_kp_60.0_kd_0.20: saturation 0.1212, effort usage 1.0000
+- scale_0.350_kp_60.0_kd_0.50: saturation 0.1162, effort usage 1.0000
+- scale_0.350_kp_60.0_kd_1.00: saturation 0.1159, effort usage 1.0000
+- scale_0.100_kp_60.0_kd_1.00: saturation 0.1102, effort usage 1.0000
+- scale_0.100_kp_60.0_kd_0.50: saturation 0.1006, effort usage 1.0000
+- scale_0.250_kp_60.0_kd_0.20: saturation 0.0997, effort usage 1.0000
+- scale_0.100_kp_60.0_kd_0.20: saturation 0.0988, effort usage 1.0000
+
+Interpretation guide:
+- Higher action_scale moves q_target farther from q_default and usually increases target aggressiveness.
+- Higher Kp converts the same position error into larger torque demand.
+- Higher Kd increases velocity damping torque and can raise torque demand during fast joint motion.
+- If saturation appears, the controller is asking for torque beyond the motor model's allowed range.

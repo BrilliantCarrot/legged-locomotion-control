@@ -1,0 +1,22 @@
+Go2 joint limit analysis
+
+Samples: 1000
+Warning margin: 0.100 rad
+Closest joint: FL_calf_joint
+Global min margin to soft limit: 0.2208 rad
+Any soft limit violation: False
+Max near-limit ratio: 0.0000
+
+Per-joint summary:
+- FL_hip_joint: observed [0.009, 0.341] rad, soft [-0.942, 0.942] rad, min margin 0.601 rad, violation ratio 0.0000
+- FR_hip_joint: observed [-0.391, 0.153] rad, soft [-0.942, 0.942] rad, min margin 0.551 rad, violation ratio 0.0000
+- RL_hip_joint: observed [-0.045, 0.454] rad, soft [-0.942, 0.942] rad, min margin 0.488 rad, violation ratio 0.0000
+- RR_hip_joint: observed [-0.229, 0.216] rad, soft [-0.942, 0.942] rad, min margin 0.713 rad, violation ratio 0.0000
+- FL_thigh_joint: observed [0.581, 1.125] rad, soft [-1.318, 3.238] rad, min margin 1.899 rad, violation ratio 0.0000
+- FR_thigh_joint: observed [0.330, 0.800] rad, soft [-1.318, 3.238] rad, min margin 1.648 rad, violation ratio 0.0000
+- RL_thigh_joint: observed [0.765, 1.447] rad, soft [-0.271, 4.285] rad, min margin 1.035 rad, violation ratio 0.0000
+- RR_thigh_joint: observed [1.000, 1.258] rad, soft [-0.271, 4.285] rad, min margin 1.271 rad, violation ratio 0.0000
+- FL_calf_joint: observed [-2.126, -1.153] rad, soft [-2.628, -0.932] rad, min margin 0.221 rad, violation ratio 0.0000
+- FR_calf_joint: observed [-1.952, -1.157] rad, soft [-2.628, -0.932] rad, min margin 0.225 rad, violation ratio 0.0000
+- RL_calf_joint: observed [-1.872, -1.196] rad, soft [-2.628, -0.932] rad, min margin 0.264 rad, violation ratio 0.0000
+- RR_calf_joint: observed [-2.144, -1.500] rad, soft [-2.628, -0.932] rad, min margin 0.484 rad, violation ratio 0.0000

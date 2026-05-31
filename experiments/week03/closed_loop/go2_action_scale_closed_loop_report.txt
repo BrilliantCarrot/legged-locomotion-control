@@ -1,0 +1,14 @@
+Go2 closed-loop action scale comparison
+
+Runs: 3
+
+Per-run summary:
+- scale 0.200: mean XY error 0.0715 m/s, mean yaw error 0.0414 rad/s, mean action delta 0.2771, max torque usage 0.5845, PD saturation 0.0000
+- scale 0.250: mean XY error 0.0453 m/s, mean yaw error 0.0468 rad/s, mean action delta 0.2457, max torque usage 0.6246, PD saturation 0.0000
+- scale 0.350: mean XY error 0.0574 m/s, mean yaw error 0.0744 rad/s, mean action delta 0.2004, max torque usage 1.0000, PD saturation 0.0001
+
+Interpretation:
+- Lower tracking error is better.
+- Lower action delta generally means smoother policy output.
+- Torque usage near 1.0 means the actuator is near its effort limit.
+- PD saturation above 0 means the estimated PD torque exceeded the DC motor limit on some samples.

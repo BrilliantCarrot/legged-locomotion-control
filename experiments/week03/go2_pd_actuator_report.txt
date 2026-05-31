@@ -1,0 +1,36 @@
+Go2 actuator / PD control analysis
+
+Control path:
+raw policy action -> default joint position + action_scale * action -> joint position target
+PD torque estimate = stiffness * (target_pos - joint_pos) - damping * joint_vel
+DC motor model clips the torque using effort and velocity limits.
+
+Samples: 1000
+Joints: 12
+Action scale: 0.250 rad/action
+Stiffness: 25.000 Nm/rad
+Damping: 0.500 Nms/rad
+Effort limit: 23.500 Nm
+Saturation effort: 23.500 Nm
+Velocity limit: 30.000 rad/s
+
+Overall:
+- Global RMS position tracking error: 0.2169 rad
+- Global max abs position tracking error: 0.5945 rad
+- Global max effort usage: 0.6200
+- Global saturation ratio: 0.0000
+- Logged torque model RMS error: 0.3754 Nm
+
+Per-joint summary:
+- FL_hip_joint: RMS pos error 0.1506 rad, max effort usage 0.249, saturation ratio 0.0000, max |action| 0.923
+- FR_hip_joint: RMS pos error 0.2991 rad, max effort usage 0.552, saturation ratio 0.0000, max |action| 1.981
+- RL_hip_joint: RMS pos error 0.1138 rad, max effort usage 0.354, saturation ratio 0.0000, max |action| 0.770
+- RR_hip_joint: RMS pos error 0.1668 rad, max effort usage 0.447, saturation ratio 0.0000, max |action| 1.857
+- FL_thigh_joint: RMS pos error 0.1343 rad, max effort usage 0.281, saturation ratio 0.0000, max |action| 1.456
+- FR_thigh_joint: RMS pos error 0.1698 rad, max effort usage 0.317, saturation ratio 0.0000, max |action| 1.981
+- RL_thigh_joint: RMS pos error 0.2144 rad, max effort usage 0.393, saturation ratio 0.0000, max |action| 1.927
+- RR_thigh_joint: RMS pos error 0.0976 rad, max effort usage 0.238, saturation ratio 0.0000, max |action| 1.595
+- FL_calf_joint: RMS pos error 0.3137 rad, max effort usage 0.620, saturation ratio 0.0000, max |action| 2.728
+- FR_calf_joint: RMS pos error 0.3256 rad, max effort usage 0.582, saturation ratio 0.0000, max |action| 2.546
+- RL_calf_joint: RMS pos error 0.1877 rad, max effort usage 0.514, saturation ratio 0.0000, max |action| 1.612
+- RR_calf_joint: RMS pos error 0.2636 rad, max effort usage 0.532, saturation ratio 0.0000, max |action| 1.825

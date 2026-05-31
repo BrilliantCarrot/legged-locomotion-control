@@ -146,3 +146,28 @@ By the end of Week 02, the project should have:
 - a gait/contact plot with meaningful contact thresholds
 - action smoothness and stability metrics
 - a clear list of baseline weaknesses to target in reward tuning
+
+## Reward Analysis Update
+
+The first reward/tracking analysis is documented in
+`docs/week02_reward_tracking_kr.txt`.
+
+Run:
+
+```bash
+python3 scripts/analyze_go2_reward_tracking.py
+```
+
+This computes approximate reward terms available from the policy probe CSV:
+
+- `track_lin_vel_xy_exp`
+- `track_ang_vel_z_exp`
+- `lin_vel_z_l2`
+- `ang_vel_xy_l2`
+- `action_rate_l2`
+- approximate `dof_acc_l2`
+
+The policy probe has been extended to include torque, projected gravity,
+air/contact-time signals, and direct Isaac Lab reward terms. Re-run the policy
+probe before expecting `dof_torques_l2`, `flat_orientation_l2`, and
+`feet_air_time` to appear in the refreshed CSV analysis.

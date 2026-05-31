@@ -1,0 +1,377 @@
+다족보행 로봇 프로젝트 2주차: Reward / Tracking 분석
+작성일: 2026-05-29
+
+============================================================
+1. 이번 단계의 목표
+============================================================
+
+2주차의 첫 목표는 Go2 velocity tracking task의 reward를 이름만 보는 것이 아니라,
+실제 rollout CSV에서 계산 가능한 reward 항목을 직접 근사 계산해보는 것이다.
+
+즉 다음 질문에 답하는 것이 목표이다.
+
+- 속도 추종 reward는 어떤 수식으로 계산되는가?
+- policy가 실제로 tracking reward를 얼마나 잘 받고 있는가?
+- penalty 항목 중 CSV에서 계산 가능한 것은 무엇인가?
+- command가 바뀐 전후에 tracking error가 어떻게 달라지는가?
+- 현재 probe CSV에 없는 reward 항목은 무엇이고, 다음에 무엇을 더 로깅해야 하는가?
+
+
+============================================================
+2. 사용한 입력 데이터
+============================================================
+
+입력 CSV:
+
+experiments/week01/go2_policy_probe.csv
+
+이 CSV는 pretrained PPO policy를 약 20초 동안 실행하면서 저장한 데이터이다.
+
+포함된 주요 신호:
+
+- command velocity
+- measured body-frame velocity
+- tracking error
+- policy action
+- joint position
+- joint velocity
+- foot contact force
+
+
+============================================================
+3. 추가한 분석 스크립트
+============================================================
+
+파일:
+
+scripts/analyze_go2_reward_tracking.py
+
+실행:
+
+python3 scripts/analyze_go2_reward_tracking.py
+
+생성 결과:
+
+- experiments/week02/go2_reward_tracking_timeseries.csv
+- experiments/week02/go2_reward_tracking_summary.json
+- experiments/week02/go2_reward_tracking_report.txt
+- experiments/week02/go2_reward_terms_approx.png
+- experiments/week02/go2_command_segment_tracking.png
+
+
+============================================================
+4. 계산한 reward 항목
+============================================================
+
+현재 CSV에서 계산 가능한 reward 항목은 다음과 같다.
+
+1. track_lin_vel_xy_exp
+
+수식:
+
+lin_vel_error = (vx_cmd - vx_meas)^2 + (vy_cmd - vy_meas)^2
+reward = exp(-lin_vel_error / std^2)
+
+여기서 std = 0.5 이다.
+
+Go2 flat task에서 weight는 1.5이다.
+
+
+2. track_ang_vel_z_exp
+
+수식:
+
+ang_vel_error = (yaw_cmd - yaw_meas)^2
+reward = exp(-ang_vel_error / std^2)
+
+std = 0.5
+weight = 0.75
+
+
+3. lin_vel_z_l2
+
+수식:
+
+penalty = base_lin_vel_z^2
+
+weight = -2.0
+
+의미:
+
+로봇 몸체가 위아래로 튀거나 떨어지는 움직임을 줄인다.
+
+
+4. ang_vel_xy_l2
+
+수식:
+
+penalty = base_ang_vel_x^2 + base_ang_vel_y^2
+
+weight = -0.05
+
+의미:
+
+roll/pitch 방향 각속도를 줄여 몸체 흔들림을 억제한다.
+
+
+5. action_rate_l2
+
+CSV 기반 근사:
+
+penalty = sum((current_action - previous_action)^2)
+
+weight = -0.01
+
+의미:
+
+policy action이 매 step 급격하게 바뀌지 않도록 유도한다.
+
+
+6. dof_acc_l2
+
+새 policy probe CSV 기준:
+
+penalty = sum(joint_acc^2)
+
+weight = -2.5e-7
+
+주의:
+
+이제 `robot.data.joint_acc`를 CSV에 직접 저장하므로 새 rollout에서는
+`dof_acc_l2`를 직접 계산한다. 기존 CSV처럼 `joint_acc` 컬럼이 없는 경우에만
+분석 스크립트가 `joint_vel` 차분 기반 `dof_acc_l2_approx`로 fallback한다.
+
+
+============================================================
+5. 현재 CSV로 계산하지 못한 reward 항목
+============================================================
+
+다음 항목은 이전 policy probe CSV만으로는 정확히 계산하지 못했다.
+
+- dof_torques_l2
+  torque 값이 CSV에 저장되어 있지 않다.
+
+- feet_air_time
+  last_air_time 또는 first_contact 이벤트가 policy probe CSV에 저장되어 있지 않다.
+
+- flat_orientation_l2
+  projected gravity 또는 orientation error가 policy probe CSV에 저장되어 있지 않다.
+
+- dof_pos_limits
+  현재 weight가 0.0이라 사실상 비활성 항목이다.
+
+현재 policy probe는 torque, projected gravity, air/contact time, direct reward term을
+추가로 저장하도록 확장되었다. 따라서 probe를 다시 실행하면 더 정확한 reward
+breakdown을 만들 수 있다.
+
+
+============================================================
+6. 분석 결과 요약
+============================================================
+
+전체 rollout:
+
+- samples: 1000
+- duration: 19.98 s
+- mean XY velocity error: 0.0453 m/s
+- p95 XY velocity error: 0.0736 m/s
+- mean yaw-rate error: 0.0468 rad/s
+- p95 yaw-rate error: 0.1097 rad/s
+- mean available approximate reward: 2.1710
+
+weighted reward 평균:
+
+- track_lin_vel_xy_exp: 1.4779
+- track_ang_vel_z_exp: 0.7385
+- lin_vel_z_l2: -0.0099
+- ang_vel_xy_l2: -0.0044
+- action_rate_l2: -0.0130
+- dof_acc_l2: -0.0197
+
+해석:
+
+속도 추종 reward의 최대 기여는 대략 다음과 같다.
+
+- track_lin_vel_xy_exp 최대: 1.5
+- track_ang_vel_z_exp 최대: 0.75
+- 합계 최대: 2.25
+
+이번 rollout에서 평균 tracking reward 기여는:
+
+- XY tracking: 1.4779 / 1.5
+- yaw tracking: 0.7385 / 0.75
+
+즉 pretrained policy는 tracking reward 관점에서 매우 높은 점수를 받고 있다.
+
+반면 penalty 항목들은 상대적으로 작지만,
+action_rate_l2와 dof_acc_l2는 나중에 reward tuning에서 부드러움과 추종 성능의 trade-off를 볼 때 중요하다.
+
+
+============================================================
+7. Command 구간별 성능
+============================================================
+
+command change threshold를 0.05로 두고 큰 명령 변화만 감지했다.
+
+감지된 command change time:
+
+- 9.98 s
+- 19.98 s
+
+19.98 s는 rollout 마지막 한 샘플이므로 의미 있는 비교 구간은 아니다.
+
+실질적인 비교 구간:
+
+구간 0:
+
+- time: 0.00 s ~ 9.96 s
+- mean XY error: 0.0468 m/s
+- mean yaw error: 0.0399 rad/s
+- after 1 s transient mean XY error: 0.0364 m/s
+- after 1 s transient mean yaw error: 0.0350 rad/s
+
+구간 1:
+
+- time: 9.98 s ~ 19.96 s
+- mean XY error: 0.0426 m/s
+- mean yaw error: 0.0535 rad/s
+- after 1 s transient mean XY error: 0.0411 m/s
+- after 1 s transient mean yaw error: 0.0518 rad/s
+
+해석:
+
+첫 구간은 초기 settling 때문에 전체 평균 XY error가 조금 더 크다.
+첫 1초를 제외하면 XY error가 0.0364 m/s로 더 좋아진다.
+
+두 번째 구간은 XY error는 안정적이지만 yaw-rate error가 첫 구간보다 조금 크다.
+즉 이 rollout에서는 yaw tracking이 상대적으로 더 어려운 구간이 있었다고 볼 수 있다.
+
+
+============================================================
+8. 제어 관점 해석
+============================================================
+
+이번 분석은 reward를 단순히 "이름 목록"으로 보는 것이 아니라,
+실제 제어 신호와 연결해서 해석한 것이다.
+
+핵심 연결:
+
+- track_lin_vel_xy_exp
+  명령한 평면 속도를 실제 몸체 속도가 얼마나 잘 따라가는가
+
+- track_ang_vel_z_exp
+  명령한 yaw-rate를 실제 yaw-rate가 얼마나 잘 따라가는가
+
+- lin_vel_z_l2
+  몸체가 위아래로 튀는 움직임을 얼마나 억제하는가
+
+- ang_vel_xy_l2
+  roll/pitch 흔들림을 얼마나 억제하는가
+
+- action_rate_l2
+  policy 출력이 얼마나 부드러운가
+
+- dof_acc_l2
+  관절 움직임이 얼마나 급격한가
+
+따라서 reward tuning을 할 때는 단순히 tracking reward만 키우면 안 된다.
+
+예를 들어 tracking reward만 강하게 키우면:
+
+- 속도 추종은 좋아질 수 있다.
+- 하지만 action이 거칠어질 수 있다.
+- 관절 가속도가 커질 수 있다.
+- 발 접촉이 불안정해질 수 있다.
+- 실제 로봇 적용성은 나빠질 수 있다.
+
+반대로 smoothness penalty를 너무 키우면:
+
+- 움직임은 부드러워질 수 있다.
+- 하지만 명령 속도 추종이 느려질 수 있다.
+- 빠른 회전/측면 이동 명령을 잘 못 따라갈 수 있다.
+
+즉 reward tuning은 tracking, stability, smoothness, gait 사이의 trade-off를 조절하는 작업이다.
+
+
+============================================================
+9. 현재 baseline의 장점과 약점
+============================================================
+
+장점:
+
+- XY velocity tracking error가 작다.
+- yaw-rate tracking도 전체적으로 안정적이다.
+- tracking reward 관점에서 거의 최대에 가까운 성능을 보인다.
+- 40N contact threshold 기준 trot-like diagonal support가 뚜렷하다.
+- action smoothness와 contact/gait를 분석할 수 있는 파이프라인이 생겼다.
+
+주의할 점 / 약점:
+
+- 현재 rollout은 pretrained policy 하나의 짧은 20초 평가이다.
+- command 범위가 전체 [-1, 1]을 충분히 커버하지 않았다.
+- 새로 확장된 probe를 다시 실행하기 전까지는 torque, projected gravity, feet_air_time 직접 reward가 기존 결과 파일에 반영되지 않는다.
+- yaw-rate tracking은 구간에 따라 XY tracking보다 상대적으로 더 흔들릴 수 있다.
+- rough terrain이나 disturbance 조건은 아직 평가하지 않았다.
+
+
+============================================================
+10. 다음 단계
+============================================================
+
+2주차 다음 작업은 다음 중 하나로 진행하면 좋다.
+
+1. policy probe에 추가 로깅 신호 넣기
+
+- projected_gravity
+- joint torque
+- contact_time / air_time
+- body orientation
+
+목적:
+
+현재 계산하지 못한 reward 항목까지 포함해 더 정확한 reward breakdown을 만든다.
+
+
+2. command coverage를 넓힌 evaluation 만들기
+
+현재 command는 무작위 resampling에 의존한다.
+다음에는 고정 command 시나리오를 만들 수 있다.
+
+예:
+
+- forward only
+- lateral only
+- yaw only
+- forward + yaw
+- stop command
+
+목적:
+
+어떤 명령에서 policy가 약한지 명확히 찾는다.
+
+
+3. reward tuning 준비
+
+baseline metric을 기준으로 reward 수정 방향을 정한다.
+
+예:
+
+- yaw tracking 강화
+- action smoothness 강화
+- gait/contact 안정성 강화
+- rough terrain robustness 준비
+
+
+============================================================
+11. 면접 / 포트폴리오에 쓸 수 있는 문장
+============================================================
+
+"2주차에는 Unitree Go2 velocity tracking task의 reward 구조를 실제 rollout 데이터와 연결해 분석했습니다.
+CSV에 저장된 command velocity, measured body velocity, action, joint velocity를 이용해
+tracking reward, vertical velocity penalty, roll/pitch angular velocity penalty,
+action-rate penalty, joint-acceleration penalty를 근사 계산했습니다.
+
+분석 결과 pretrained policy는 XY tracking reward와 yaw tracking reward에서 거의 최대에 가까운 값을 보였고,
+20초 rollout 기준 평균 XY velocity error는 0.045 m/s였습니다.
+또한 command change 구간을 분리해 초기 transient 이후의 tracking 성능을 비교함으로써,
+reward tuning에서 tracking, smoothness, stability 사이의 trade-off를 볼 수 있는 기반을 만들었습니다."
