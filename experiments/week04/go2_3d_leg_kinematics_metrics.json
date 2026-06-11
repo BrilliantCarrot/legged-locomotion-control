@@ -1,0 +1,59 @@
+{
+  "trajectory_samples": 240,
+  "reachable_ratio": 1.0,
+  "hard_joint_limit_violation_ratio": 0.0,
+  "soft_joint_limit_violation_ratio": 0.0,
+  "max_fk_ik_position_error_m": 1.303699802838727e-16,
+  "mean_fk_ik_position_error_m": 5.226883871787692e-17,
+  "q_hip_min_rad": 0.04270456502103137,
+  "q_hip_max_rad": 0.1764916641689025,
+  "q_thigh_min_rad": 0.6331175608724755,
+  "q_thigh_max_rad": 1.119588483597085,
+  "q_calf_min_rad": -1.7561107163114418,
+  "q_calf_max_rad": -1.468322718836476,
+  "mean_joint_step_rad": 0.005608811139643313,
+  "max_joint_step_rad": 0.013280473187221158,
+  "model": "simplified_3d_3dof_go2_leg",
+  "side": "FL",
+  "side_sign": 1.0,
+  "thigh_length_m": 0.213,
+  "calf_length_m": 0.213,
+  "hip_offset_m": 0.0955,
+  "hip_limit_rad": [
+    -1.0471998453140259,
+    1.0471998453140259
+  ],
+  "hip_soft_limit_rad": [
+    -0.9424798488616943,
+    0.9424798488616943
+  ],
+  "front_thigh_limit_rad": [
+    -1.5707999467849731,
+    3.4906997680664062
+  ],
+  "front_thigh_soft_limit_rad": [
+    -1.3177247047424316,
+    3.2376246452331543
+  ],
+  "calf_limit_rad": [
+    -2.7227001190185547,
+    -0.8377599120140076
+  ],
+  "calf_soft_limit_rad": [
+    -2.628453016281128,
+    -0.9320070147514343
+  ],
+  "default_fl_pose": {
+    "q_hip_rad": 0.10000000149011612,
+    "q_thigh_rad": 0.800000011920929,
+    "q_calf_rad": -1.5,
+    "x_m": 0.015578483691073564,
+    "y_m": 0.0639437648780734,
+    "z_down_m": 0.31928875330025114
+  },
+  "trajectory_command": {
+    "stride_m": 0.1,
+    "lift_m": 0.045,
+    "lateral_sway_m": 0.018
+  }
+}

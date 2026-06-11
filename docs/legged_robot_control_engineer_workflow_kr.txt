@@ -1,0 +1,804 @@
+다족보행 로봇 제어 엔지니어의 실제 개발 흐름
+==============================================
+
+작성 목적
+=========
+
+이 문서는 다족보행 로봇 제어 엔지니어가 실제 회사에서
+시장에 팔 수 있는 로봇을 만들기 위해 어떤 과정을 거치는지 정리한 문서다.
+
+핵심 질문은 다음이다.
+
+"새로운 다족보행 로봇을 만든다고 할 때,
+로봇 다리가 실제로 잘 움직이는지 처음부터 끝까지 어떻게 연구하고 검증하는가?"
+
+이 문서는 취업 준비, 면접 답변, 포트폴리오 방향 설정을 위해 작성한다.
+
+
+1. 전체 흐름 요약
+=================
+
+실제 다족보행 로봇 개발은 보통 다음 흐름으로 진행된다.
+
+1. 요구사항 정의
+2. 로봇 기구 구조 설계
+3. 운동학 모델링
+4. 동역학 모델링
+5. actuator / motor / transmission 선정
+6. 저수준 joint control 설계
+7. foot trajectory / gait generator 설계
+8. IK / whole-body control / MPC 설계
+9. 물리 시뮬레이션 구축
+10. 강화학습 또는 최적화 기반 locomotion policy 학습
+11. 시뮬레이션 검증
+12. sim-to-real 준비
+13. 실제 하드웨어 안전 테스트
+14. 보행 성능 튜닝
+15. 신뢰성 / 내구성 / 제품 검증
+16. 양산 또는 현장 운영 피드백 반영
+
+중요한 점:
+
+다족보행 로봇 제어 엔지니어는 단순히 "policy를 학습시켰다"가 아니라,
+로봇의 기구 구조, actuator, 운동학, 동역학, 접촉, 안정성, 센서, 제어기, 시뮬레이션, 실제 하드웨어 테스트를 모두 연결해서 이해해야 한다.
+
+
+2. 요구사항 정의
+================
+
+처음에는 로봇이 어떤 일을 해야 하는지 정한다.
+
+예:
+
+- 실내 순찰 로봇
+- 실외 순찰 로봇
+- 산업 현장 점검 로봇
+- 재난 구조 로봇
+- 연구용 quadruped
+- 물류 운반 로봇
+- 말과 비슷한 큰 동물형 로봇
+
+여기서 제어 엔지니어가 봐야 할 요구사항:
+
+- 목표 속도
+- 최대 보행 시간
+- 계단 등반 가능 여부
+- 경사면 등반 가능 여부
+- 장애물 통과 가능 여부
+- payload
+- 로봇 무게
+- 다리 길이
+- 관절 수
+- actuator torque limit
+- 배터리 전압
+- 안전 요구사항
+- 넘어졌을 때 복구 가능 여부
+- 실내/실외 환경
+
+이 단계에서 이미 제어 난이도가 결정된다.
+
+예를 들어:
+
+평평한 실내 바닥만 걷는 로봇과,
+자갈밭, 계단, 경사면을 걷는 로봇은 제어 난이도가 완전히 다르다.
+
+
+3. 기구 구조 설계
+=================
+
+그 다음 기계 설계팀과 함께 로봇의 기구 구조를 정한다.
+
+다족보행 로봇에서 중요한 구조:
+
+- 다리 개수
+- 한 다리당 관절 수
+- 관절 축 방향
+- 링크 길이
+- hip 위치
+- knee 방향
+- foot 형상
+- body 크기
+- 무게중심
+- actuator 배치
+- 감속기 구조
+- 케이블 라우팅
+
+일반적인 quadruped는 한 다리에 3개 구동 관절을 가진다.
+
+- hip ab/adduction
+- hip pitch 또는 thigh
+- knee 또는 calf
+
+제어 엔지니어 입장에서 중요한 점:
+
+기구 구조가 제어 가능해야 한다.
+
+즉, 아무리 멋진 기계 구조라도:
+
+- workspace가 너무 작거나
+- joint limit이 좁거나
+- torque margin이 부족하거나
+- foot placement가 어려우면
+
+좋은 보행 제어를 만들기 어렵다.
+
+
+4. 운동학 모델링
+================
+
+기구 구조가 정해지면 운동학 모델을 만든다.
+
+운동학은 힘이나 질량을 고려하지 않고,
+관절각과 위치의 관계를 보는 것이다.
+
+핵심 질문:
+
+- 관절각 q가 주어졌을 때 foot position은 어디인가?
+- 원하는 foot position을 만들려면 joint angle은 얼마인가?
+- foot workspace는 충분한가?
+- joint limit 안에서 원하는 보행 궤적을 만들 수 있는가?
+
+여기서 하는 일:
+
+- link length 정리
+- hip mount position 정리
+- body frame / leg frame 정의
+- forward kinematics 구현
+- inverse kinematics 구현
+- joint limit 확인
+- reachable workspace 분석
+- singularity 분석
+- foot trajectory 생성 가능 여부 확인
+
+우리가 4주차에서 한 작업이 바로 이 단계에 해당한다.
+
+현재 프로젝트에서 한 것:
+
+- 2D FK/IK 구현
+- 3D hip/thigh/calf FK/IK 구현
+- 네 다리 body-frame kinematics 구현
+- 4 foot target -> 12D joint target 변환
+- reachable ratio, joint limit violation, FK/IK error 확인
+
+실무적으로는 이 단계가 매우 중요하다.
+
+왜냐하면 여기서 이미 "이 다리 구조로 원하는 보행이 가능한가?"를 빠르게 판단할 수 있기 때문이다.
+
+
+5. 동역학 모델링
+================
+
+운동학 다음에는 동역학을 본다.
+
+동역학은 힘, 질량, 관성, torque, contact를 고려한다.
+
+핵심 질문:
+
+- 이 다리를 움직이려면 torque가 얼마나 필요한가?
+- actuator가 그 torque를 낼 수 있는가?
+- 빠르게 움직일 때 inertia 때문에 문제가 없는가?
+- 착지할 때 충격을 견딜 수 있는가?
+- 지면 접촉 중 body를 안정적으로 지탱할 수 있는가?
+
+여기서 필요한 것:
+
+- link mass
+- inertia tensor
+- center of mass
+- motor torque-speed curve
+- gear ratio
+- friction
+- contact model
+- ground reaction force
+
+운동학은 "닿을 수 있는가"를 본다.
+
+동역학은 "힘을 내서 실제로 움직일 수 있는가"를 본다.
+
+예를 들어 어떤 foot position이 IK로 가능하더라도,
+그 자세에서 body를 들어 올리기 위해 필요한 torque가 motor limit보다 크면 실제로는 사용할 수 없다.
+
+
+6. Actuator / Motor 선정
+========================
+
+다족보행 로봇에서 actuator 선정은 매우 중요하다.
+
+제어 엔지니어가 봐야 하는 것:
+
+- continuous torque
+- peak torque
+- torque-speed curve
+- gear ratio
+- backdrivability
+- response bandwidth
+- thermal limit
+- encoder resolution
+- current sensing
+- 통신 주기
+- motor controller delay
+
+질문:
+
+- 로봇 무게를 지탱할 만큼 torque가 충분한가?
+- 빠른 swing leg motion을 만들 만큼 speed가 충분한가?
+- 착지 충격에 버틸 수 있는가?
+- 열이 과도하게 발생하지 않는가?
+- low-level torque control이 가능한가?
+
+3주차에서 우리가 분석한 PD actuator, stiffness, damping, torque saturation은 이 단계와 연결된다.
+
+
+7. 저수준 Joint Control
+=======================
+
+그 다음 각 관절을 원하는 대로 움직이게 하는 저수준 제어기를 만든다.
+
+가장 기본은 PD 제어다.
+
+핵심 식:
+
+tau = Kp * (q_target - q) + Kd * (qdot_target - qdot)
+
+다족보행 로봇에서 자주 쓰는 command:
+
+- joint position target
+- joint velocity target
+- torque target
+- impedance command
+
+제어 엔지니어가 해야 할 일:
+
+- Kp/Kd gain tuning
+- torque limit 적용
+- velocity limit 적용
+- joint limit protection
+- motor saturation 처리
+- safety stop
+- actuator delay 보정
+- encoder noise 대응
+
+중요한 점:
+
+강화학습 policy가 있더라도, 실제 로봇에서는 저수준 actuator control이 반드시 필요하다.
+
+RL policy가 joint target을 출력하면,
+PD actuator가 torque를 만든다.
+
+즉:
+
+policy action
+-> joint target
+-> PD/impedance controller
+-> motor torque
+
+이 구조를 이해해야 한다.
+
+
+8. Foot Trajectory / Gait Generator
+===================================
+
+다음은 보행 패턴을 만든다.
+
+다족보행에서 gait는 다리들이 어떤 순서로 지면을 지지하고 swing하는지를 말한다.
+
+대표적인 gait:
+
+- walk
+- trot
+- pace
+- bound
+- gallop
+
+로봇개에서 가장 기본적으로 많이 다루는 것은 trot이다.
+
+trot:
+
+- FL + RR
+- FR + RL
+
+대각선 다리쌍이 번갈아 움직인다.
+
+gait generator가 만드는 것:
+
+- 각 다리 phase
+- stance / swing 구간
+- foot lift height
+- stride length
+- touchdown position
+- foot clearance
+
+그리고 이 foot trajectory를 IK로 joint target으로 바꾼다.
+
+구조:
+
+gait phase
+-> desired foot trajectory
+-> IK
+-> joint target
+-> PD control
+
+우리가 다음 단계에서 하려는 "trot gait generator + IK"가 바로 이 부분이다.
+
+
+9. Whole-Body Control / MPC
+===========================
+
+단순한 gait generator만으로는 복잡한 지형에서 안정적인 보행이 어렵다.
+
+그래서 더 발전된 제어에서는 MPC나 Whole-Body Control을 사용한다.
+
+MPC가 하는 일:
+
+- 미래 몇 초 동안의 body motion을 예측
+- contact schedule을 고려
+- ground reaction force를 최적화
+- body velocity / orientation을 안정적으로 추종
+
+Whole-Body Control이 하는 일:
+
+- body task
+- foot task
+- contact constraint
+- torque limit
+- friction cone
+- joint limit
+
+등을 동시에 고려해서 joint acceleration이나 torque를 계산한다.
+
+실무에서 중요한 점:
+
+RL만 사용하는 팀도 있고,
+MPC/WBC 중심으로 가는 팀도 있고,
+RL + MPC + WBC를 섞는 팀도 있다.
+
+예:
+
+- RL policy가 foot placement correction을 출력
+- MPC가 body-level force를 계산
+- WBC가 joint torque로 변환
+- PD가 low-level tracking 수행
+
+
+10. 물리 시뮬레이션 구축
+========================
+
+운동학과 제어기를 만들었으면 물리 시뮬레이션을 구축한다.
+
+사용 가능한 시뮬레이터:
+
+- Isaac Lab / Isaac Sim
+- MuJoCo
+- RaiSim
+- Gazebo
+- PyBullet
+
+시뮬레이션에 넣어야 하는 정보:
+
+- robot URDF/USD
+- mass
+- inertia
+- collision shape
+- joint limit
+- actuator model
+- torque limit
+- contact friction
+- terrain
+- sensor model
+
+여기서 검증하는 것:
+
+- 로봇이 서 있을 수 있는가?
+- 다리가 원하는 joint target을 따라가는가?
+- foot trajectory가 실제 contact와 맞는가?
+- torque saturation이 발생하는가?
+- body가 흔들리거나 넘어지는가?
+- 속도 command를 추종하는가?
+
+우리가 지금 Isaac Lab에서 하는 실험들이 이 단계다.
+
+
+11. Rollout Logging / 분석
+==========================
+
+시뮬레이션을 돌린 후에는 반드시 데이터를 저장하고 분석해야 한다.
+
+로깅할 데이터:
+
+- base position
+- base orientation
+- base velocity
+- joint position
+- joint velocity
+- joint torque
+- action
+- joint target
+- foot position
+- foot velocity
+- contact force
+- contact state
+- reward term
+- tracking error
+
+분석할 지표:
+
+- velocity tracking error
+- yaw rate error
+- foot clearance
+- foot contact timing
+- stance ratio
+- diagonal support ratio
+- torque usage
+- motor saturation ratio
+- joint limit margin
+- fall rate
+- energy consumption
+
+우리가 이미 한 것:
+
+- policy probe
+- reward tracking 분석
+- contact/gait 분석
+- actuator PD 분석
+- foot position probe 준비
+
+이런 분석이 있어야 "로봇이 잘 걷는다"를 객관적으로 말할 수 있다.
+
+
+12. 강화학습 기반 Locomotion
+============================
+
+강화학습을 사용하는 경우, 시뮬레이터에서 policy를 학습한다.
+
+많이 쓰는 알고리즘:
+
+- PPO
+- SAC
+- teacher-student distillation
+- imitation learning
+- residual RL
+
+policy 입력:
+
+- base velocity
+- angular velocity
+- projected gravity
+- command velocity
+- joint position
+- joint velocity
+- previous action
+- terrain height scan
+
+policy 출력:
+
+- joint position target
+- joint velocity target
+- torque
+- foot placement residual
+
+reward 설계:
+
+- command tracking
+- energy penalty
+- torque penalty
+- action smoothness
+- body orientation
+- foot air time
+- contact timing
+- joint limit penalty
+- fall penalty
+
+중요한 점:
+
+강화학습은 "로봇이 알아서 다 해결한다"가 아니다.
+
+좋은 reward, 좋은 action space, 좋은 actuator model, 좋은 domain randomization, 좋은 safety constraint가 있어야 한다.
+
+
+13. Sim-to-Real 준비
+===================
+
+시뮬레이션에서 잘 걷는다고 실제 로봇에서 바로 잘 걷는 것은 아니다.
+
+sim-to-real gap이 있다.
+
+차이가 생기는 이유:
+
+- mass/inertia 오차
+- friction 오차
+- actuator delay
+- torque limit 차이
+- sensor noise
+- encoder offset
+- IMU bias
+- ground contact 모델 차이
+- 구조물 flex
+- battery voltage 변화
+
+대응 방법:
+
+- domain randomization
+- actuator network
+- latency randomization
+- noise injection
+- terrain randomization
+- system identification
+- conservative safety margin
+
+실무에서는 시뮬레이션 결과를 그대로 믿지 않고,
+실제 하드웨어와 맞도록 계속 보정한다.
+
+
+14. 실제 하드웨어 안전 테스트
+=============================
+
+실제 로봇 테스트는 매우 조심스럽게 진행한다.
+
+처음부터 걷게 하지 않는다.
+
+보통 순서:
+
+1. 전원/통신 확인
+2. encoder direction 확인
+3. motor direction 확인
+4. joint limit 확인
+5. torque limit 확인
+6. emergency stop 확인
+7. 한 관절씩 position control 테스트
+8. 한 다리 swing 테스트
+9. 로봇을 매단 상태에서 네 다리 동작 확인
+10. 지면에 놓고 standing control
+11. weight shift 테스트
+12. 낮은 속도 보행
+13. disturbance 테스트
+14. terrain 테스트
+
+안전장치:
+
+- emergency stop
+- torque clamp
+- velocity clamp
+- joint limit protection
+- body tilt limit
+- fall detection
+- motor temperature monitor
+- battery voltage monitor
+- watchdog timer
+
+이 단계에서 제어 엔지니어는 반드시 안전을 최우선으로 봐야 한다.
+
+
+15. 보행 성능 튜닝
+==================
+
+실제 로봇이 움직이기 시작하면 튜닝이 필요하다.
+
+튜닝 대상:
+
+- Kp/Kd
+- action scale
+- foot height
+- stride length
+- stance duration
+- swing duration
+- body height
+- torque limit
+- velocity command limit
+- contact threshold
+- reward weight
+- domain randomization 범위
+
+튜닝할 때 보는 것:
+
+- 넘어지는가?
+- 발이 끌리는가?
+- 착지가 너무 강한가?
+- 몸통이 많이 흔들리는가?
+- motor saturation이 자주 나는가?
+- joint limit 근처까지 가는가?
+- 발이 미끄러지는가?
+- 배터리 소모가 큰가?
+
+우리가 프로젝트에서 action_scale, Kp, contact/gait를 분석한 것이 이 실무 튜닝과 연결된다.
+
+
+16. 신뢰성 / 내구성 / 제품 검증
+===============================
+
+시장에 팔 수 있는 로봇은 한 번 걷는 것만으로는 부족하다.
+
+제품 수준에서는 다음을 검증해야 한다.
+
+- 장시간 보행
+- 반복 내구성
+- 다양한 바닥 재질
+- 경사면
+- 계단
+- 턱
+- 실외 환경
+- 먼지/습기
+- 온도 변화
+- battery low 상태
+- sensor failure
+- 통신 지연
+- motor overheating
+
+성능 지표:
+
+- 평균 고장 시간
+- fall rate
+- mission success rate
+- energy per meter
+- max payload
+- max slope
+- max speed
+- recovery success rate
+- maintenance interval
+
+제어 엔지니어는 단순히 알고리즘 성능뿐 아니라,
+제품이 반복적으로 안정적으로 동작하는지도 봐야 한다.
+
+
+17. 현장 운영 피드백 반영
+=========================
+
+제품이 실제 현장에 나가면 예상하지 못한 문제가 생긴다.
+
+예:
+
+- 바닥이 너무 미끄러움
+- 계단 규격이 다양함
+- 먼지 때문에 foot contact가 불안정함
+- 사람이 로봇을 밀거나 잡음
+- 케이블이나 장애물에 걸림
+- 센서가 오염됨
+- 배터리 노화로 torque 응답이 달라짐
+
+이때 실제 로그를 분석하고 제어기를 개선한다.
+
+필요한 작업:
+
+- failure case log 분석
+- replay 시뮬레이션
+- reward 수정
+- gait parameter 수정
+- safety threshold 수정
+- firmware update
+- 현장별 parameter profile 관리
+
+
+18. 제어 엔지니어가 가져야 할 핵심 역량
+=======================================
+
+필수 역량:
+
+- 로봇 운동학
+- 로봇 동역학
+- 제어공학
+- 상태추정
+- 최적화
+- 강화학습 기본 이해
+- Python/C++ 개발
+- ROS 2
+- 시뮬레이션
+- 데이터 분석
+- 하드웨어 디버깅
+
+다족보행 특화 역량:
+
+- gait
+- contact dynamics
+- foot trajectory
+- IK
+- MPC
+- WBC
+- impedance control
+- actuator modeling
+- sim-to-real
+- terrain adaptation
+- fall recovery
+
+면접에서 좋은 인상을 주는 설명:
+
+"저는 PPO policy를 단순히 실행한 것이 아니라,
+Go2 locomotion task의 reward, action space, PD actuator, foot contact, gait pattern, FK/IK 구조를 직접 분석했습니다.
+또한 네 다리 body-frame foot target을 12D joint target으로 변환하는 IK pipeline을 구현했고,
+Isaac Lab rollout에서 실제 foot position을 로깅해 비교 분석할 수 있도록 probe를 만들었습니다."
+
+
+19. 현재 프로젝트와 실무 흐름의 연결
+===================================
+
+현재 프로젝트에서 이미 한 것:
+
+1. Isaac Lab 환경 구축
+2. Go2 pretrained policy 실행
+3. PPO policy rollout logging
+4. reward term 분석
+5. action / joint / torque 분석
+6. PD actuator 구조 분석
+7. action scale / Kp sweep
+8. gait/contact 분석
+9. 2D FK/IK 구현
+10. 3D leg FK/IK 구현
+11. four-leg body-frame IK 구현
+12. 12D joint target 생성
+13. Isaac Lab foot position probe 준비
+
+이것은 실무 흐름 중 다음 부분과 연결된다.
+
+- 운동학 모델링
+- actuator / PD control 분석
+- gait 분석
+- simulation rollout 분석
+- policy behavior 분석
+- foot trajectory 분석
+- IK 기반 joint target 생성
+
+앞으로 해야 할 것:
+
+- trot gait generator + IK baseline
+- Isaac Lab rollout foot trajectory와 우리 FK/IK 비교
+- IK joint target을 Isaac Lab에 넣어 open-loop 테스트
+- PD tracking error 분석
+- PPO gait와 classical gait 비교
+- terrain / disturbance test
+- sim-to-real 관점의 robustness 분석
+
+
+20. 최종적으로 포트폴리오에 보여주면 좋은 그림
+===============================================
+
+포트폴리오에 넣기 좋은 산출물:
+
+- Go2 task 구조도
+- reward term 분석 그래프
+- action / joint target / torque plot
+- gait contact sequence plot
+- 2D leg workspace plot
+- 3D leg workspace plot
+- four-leg body-frame foot trajectory plot
+- 12D joint target plot
+- Isaac Lab rollout foot trajectory plot
+- PPO gait vs IK gait 비교 plot
+- torque saturation 분석
+- joint limit margin 분석
+- failure case 분석
+
+좋은 포트폴리오 메시지:
+
+"강화학습 기반 다족보행 policy를 실행하는 데 그치지 않고,
+policy action이 joint target, actuator torque, foot trajectory, contact pattern으로 이어지는 전체 제어 흐름을 분석했다."
+
+"또한 FK/IK 기반 classical gait pipeline을 직접 구현하여,
+RL policy와 전통 제어 기반 gait generator를 비교할 수 있는 분석 기반을 구축했다."
+
+
+21. 결론
+========
+
+다족보행 로봇 제어 엔지니어의 일은 단순히 controller 하나를 만드는 것이 아니다.
+
+기구 구조를 이해하고,
+운동학을 만들고,
+동역학을 고려하고,
+actuator 한계를 파악하고,
+보행 패턴을 설계하고,
+시뮬레이션에서 검증하고,
+실제 하드웨어에서 안전하게 테스트하고,
+현장 로그를 분석해 계속 개선하는 일이다.
+
+지금 프로젝트는 이 전체 흐름 중 핵심 기반을 단계적으로 쌓는 방향으로 진행되고 있다.
+
+특히 현재까지의 작업은 다음 역량을 보여준다.
+
+- Isaac Lab 기반 다족보행 시뮬레이션 경험
+- PPO locomotion policy 분석 경험
+- PD actuator / torque / saturation 분석 경험
+- gait/contact 분석 경험
+- FK/IK 직접 구현 경험
+- body-frame four-leg kinematics 구현 경험
+- simulation rollout 데이터 로깅 기반 구축
+
+이 방향으로 계속 진행하면,
+다족보행 로봇 제어 엔지니어 직무에서 요구하는 핵심 경험을 포트폴리오로 설명할 수 있다.

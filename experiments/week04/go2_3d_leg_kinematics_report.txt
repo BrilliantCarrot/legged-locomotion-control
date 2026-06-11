@@ -1,0 +1,45 @@
+Go2 3D leg kinematics analysis
+
+Model scope:
+- This is still a simplified analytic model, not a full USD-derived kinematic tree.
+- It extends the Week 04 planar model by adding hip ab/adduction.
+- The hip joint rotates the planar thigh/calf leg in the y-z_down plane.
+
+Coordinate convention:
+- x: forward
+- y: left
+- z_down: downward
+- side_sign = +1 for left legs and -1 for right legs
+
+FK structure:
+x_plane = L1 * sin(q_thigh) + L2 * sin(q_thigh + q_calf)
+z_plane = L1 * cos(q_thigh) + L2 * cos(q_thigh + q_calf)
+y = side * hip_offset * cos(q_hip) - z_plane * sin(q_hip)
+z_down = side * hip_offset * sin(q_hip) + z_plane * cos(q_hip)
+
+FL default pose:
+- q_hip: 0.1000 rad
+- q_thigh: 0.8000 rad
+- q_calf: -1.5000 rad
+- foot x: 0.0156 m
+- foot y: 0.0639 m
+- foot z_down: 0.3193 m
+
+3D IK trajectory result:
+- samples: 240
+- reachable ratio: 1.0000
+- hard joint limit violation ratio: 0.0000
+- soft joint limit violation ratio: 0.0000
+- max FK/IK position error: 0.000000 mm
+- mean FK/IK position error: 0.000000 mm
+- q_hip range: [0.0427, 0.1765] rad
+- q_thigh range: [0.6331, 1.1196] rad
+- q_calf range: [-1.7561, -1.4683] rad
+- mean joint step: 0.005609 rad/sample
+- max joint step: 0.013280 rad/sample
+
+Interpretation:
+- The 2D model controlled only forward/down foot motion.
+- The 3D model adds lateral foot motion through q_hip.
+- go2_3d_leg_workspace.png uses Matplotlib Axes3D.
+- This is the bridge toward body-frame four-leg kinematics and trot foot trajectories.

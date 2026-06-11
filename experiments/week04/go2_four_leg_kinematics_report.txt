@@ -1,0 +1,44 @@
+Go2 four-leg body-frame kinematics analysis
+
+Model scope:
+- This is a simplified body-frame kinematics model.
+- It places FL/FR/RL/RR hip mount positions in the body frame.
+- Each leg uses the 3-DOF hip/thigh/calf IK model from the previous step.
+- The output is a 12D joint target vector in Isaac Lab joint order.
+
+Hip body positions [m]:
+- FL: x=0.1934, y=0.0465, z_down=0.0000
+- FR: x=0.1934, y=-0.0465, z_down=0.0000
+- RL: x=-0.1934, y=0.0465, z_down=0.0000
+- RR: x=-0.1934, y=-0.0465, z_down=0.0000
+
+Default body-frame foot positions [m]:
+- FL: x=0.2090, y=0.1104, z_down=0.3193
+- FR: x=0.2090, y=-0.1104, z_down=0.3193
+- RL: x=-0.1163, y=0.1114, z_down=0.3100
+- RR: x=-0.1163, y=-0.1114, z_down=0.3100
+
+Overall:
+- samples: 240
+- joint target dimension: 12
+- global reachable ratio: 1.0000
+- global hard joint limit violation ratio: 0.0000
+- global soft joint limit violation ratio: 0.0000
+- global max FK/IK position error: 0.000000 mm
+- global mean FK/IK position error: 0.000000 mm
+- mean 12D joint step: 0.008369 rad/sample
+- max 12D joint step: 0.013283 rad/sample
+
+Joint order:
+FL_hip_joint, FR_hip_joint, RL_hip_joint, RR_hip_joint, FL_thigh_joint, FR_thigh_joint, RL_thigh_joint, RR_thigh_joint, FL_calf_joint, FR_calf_joint, RL_calf_joint, RR_calf_joint
+
+Per-leg summary:
+- FL: reachable 1.0000, hard violation 0.0000, soft violation 0.0000, max error 0.000000 mm
+- FR: reachable 1.0000, hard violation 0.0000, soft violation 0.0000, max error 0.000000 mm
+- RL: reachable 1.0000, hard violation 0.0000, soft violation 0.0000, max error 0.000000 mm
+- RR: reachable 1.0000, hard violation 0.0000, soft violation 0.0000, max error 0.000000 mm
+
+Interpretation:
+- This step connects single-leg IK to a full quadruped joint target vector.
+- A body-frame foot target for each leg can now be converted into 12 joint targets.
+- This is the direct preparation step for a trot gait generator plus IK controller.

@@ -1,0 +1,203 @@
+{
+  "desired": {
+    "source_csv": "/home/lyj/walking_robot_ws/experiments/week04/trot_gait/go2_trot_gait_ik_timeseries.csv",
+    "samples": 240,
+    "support": {
+      "mean_feet_in_contact": 2.2,
+      "diagonal_only_support_ratio": 0.9,
+      "fl_rr_only_support_ratio": 0.45,
+      "fr_rl_only_support_ratio": 0.45,
+      "four_feet_support_ratio": 0.1,
+      "three_feet_support_ratio": 0.0,
+      "two_feet_support_ratio": 0.9,
+      "one_foot_support_ratio": 0.0,
+      "no_feet_support_ratio": 0.0,
+      "per_leg_stance_ratio": {
+        "FL": 0.55,
+        "FR": 0.55,
+        "RL": 0.55,
+        "RR": 0.55
+      },
+      "per_leg_contact_transition_count": {
+        "FL": 1,
+        "FR": 2,
+        "RL": 2,
+        "RR": 1
+      }
+    },
+    "foot_motion": {
+      "FL": {
+        "x_min_m": 0.1689784836910735,
+        "x_max_m": 0.2489784836910735,
+        "x_range_m": 0.08000000000000002,
+        "y_min_m": 0.1064437648780734,
+        "y_max_m": 0.1144437648780734,
+        "y_range_m": 0.007999999999999993,
+        "z_down_min_m": 0.2842887533002511,
+        "z_down_max_m": 0.3192887533002511,
+        "z_down_range_m": 0.034999999999999976,
+        "z_down_mean_m": 0.3092626989153843
+      },
+      "FR": {
+        "x_min_m": 0.1689784836910735,
+        "x_max_m": 0.2489784836910735,
+        "x_range_m": 0.08000000000000002,
+        "y_min_m": -0.1144437648780734,
+        "y_max_m": -0.1064437648780734,
+        "y_range_m": 0.007999999999999993,
+        "z_down_min_m": 0.2842887533002511,
+        "z_down_max_m": 0.3192887533002511,
+        "z_down_range_m": 0.034999999999999976,
+        "z_down_mean_m": 0.3092626989153843
+      },
+      "RL": {
+        "x_min_m": -0.1562843199586132,
+        "x_max_m": -0.0762843199586132,
+        "x_range_m": 0.07999999999999999,
+        "y_min_m": 0.1073722593901477,
+        "y_max_m": 0.1153722593901477,
+        "y_range_m": 0.007999999999999993,
+        "z_down_min_m": 0.2750347787882771,
+        "z_down_max_m": 0.310034778788277,
+        "z_down_range_m": 0.03499999999999992,
+        "z_down_mean_m": 0.3000087244034103
+      },
+      "RR": {
+        "x_min_m": -0.1562843199586132,
+        "x_max_m": -0.0762843199586132,
+        "x_range_m": 0.07999999999999999,
+        "y_min_m": -0.1153722593901477,
+        "y_max_m": -0.1073722593901477,
+        "y_range_m": 0.007999999999999993,
+        "z_down_min_m": 0.2750347787882771,
+        "z_down_max_m": 0.310034778788277,
+        "z_down_range_m": 0.03499999999999992,
+        "z_down_mean_m": 0.3000087244034103
+      }
+    }
+  },
+  "actual_isaac": {
+    "source_csv": "/home/lyj/walking_robot_ws/experiments/week04/isaac_rollout/go2_foot_position_probe.csv",
+    "samples": 1000,
+    "duration_s": 19.98,
+    "contact_force_threshold_n": 30.0,
+    "support": {
+      "mean_feet_in_contact": 2.046,
+      "diagonal_only_support_ratio": 0.786,
+      "fl_rr_only_support_ratio": 0.338,
+      "fr_rl_only_support_ratio": 0.448,
+      "four_feet_support_ratio": 0.004,
+      "three_feet_support_ratio": 0.073,
+      "two_feet_support_ratio": 0.891,
+      "one_foot_support_ratio": 0.029,
+      "no_feet_support_ratio": 0.003,
+      "per_leg_stance_ratio": {
+        "FL": 0.417,
+        "FR": 0.623,
+        "RL": 0.525,
+        "RR": 0.481
+      },
+      "per_leg_contact_transition_count": {
+        "FL": 162,
+        "FR": 161,
+        "RL": 161,
+        "RR": 160
+      }
+    },
+    "logged_contact_state_support": {
+      "mean_feet_in_contact": 3.978,
+      "diagonal_only_support_ratio": 0.0,
+      "fl_rr_only_support_ratio": 0.0,
+      "fr_rl_only_support_ratio": 0.0,
+      "four_feet_support_ratio": 0.989,
+      "three_feet_support_ratio": 0.007,
+      "two_feet_support_ratio": 0.0,
+      "one_foot_support_ratio": 0.001,
+      "no_feet_support_ratio": 0.003,
+      "per_leg_stance_ratio": {
+        "FL": 0.997,
+        "FR": 0.996,
+        "RL": 0.996,
+        "RR": 0.989
+      },
+      "per_leg_contact_transition_count": {
+        "FL": 1,
+        "FR": 1,
+        "RL": 1,
+        "RR": 3
+      }
+    },
+    "foot_motion": {
+      "FL": {
+        "x_min_m": 0.1391254216432571,
+        "x_max_m": 0.2357306629419326,
+        "x_range_m": 0.09660524129867548,
+        "y_min_m": 0.1443530321121215,
+        "y_max_m": 0.2191566973924636,
+        "y_range_m": 0.0748036652803421,
+        "z_down_min_m": 0.1952320486307144,
+        "z_down_max_m": 0.3486742377281189,
+        "z_down_range_m": 0.1534421890974045,
+        "z_down_mean_m": 0.20709794254601002
+      },
+      "FR": {
+        "x_min_m": 0.1778214871883392,
+        "x_max_m": 0.3331020772457123,
+        "x_range_m": 0.15528059005737307,
+        "y_min_m": -0.2359248846769333,
+        "y_max_m": -0.1021669581532478,
+        "y_range_m": 0.13375792652368548,
+        "z_down_min_m": 0.193325012922287,
+        "z_down_max_m": 0.3423430621623993,
+        "z_down_range_m": 0.1490180492401123,
+        "z_down_mean_m": 0.20418896976113318
+      },
+      "RL": {
+        "x_min_m": -0.3370441496372223,
+        "x_max_m": -0.1969401985406875,
+        "x_range_m": 0.14010395109653478,
+        "y_min_m": 0.1312780827283859,
+        "y_max_m": 0.2591700851917267,
+        "y_range_m": 0.1278920024633408,
+        "z_down_min_m": 0.2102233320474624,
+        "z_down_max_m": 0.3334960639476776,
+        "z_down_range_m": 0.1232727319002152,
+        "z_down_mean_m": 0.22559835897386074
+      },
+      "RR": {
+        "x_min_m": -0.2851201295852661,
+        "x_max_m": -0.1978902667760849,
+        "x_range_m": 0.08722986280918121,
+        "y_min_m": -0.2006207108497619,
+        "y_max_m": -0.0829285830259323,
+        "y_range_m": 0.11769212782382961,
+        "z_down_min_m": 0.2124072909355163,
+        "z_down_max_m": 0.2909666299819946,
+        "z_down_range_m": 0.07855933904647827,
+        "z_down_mean_m": 0.22318427249789238
+      }
+    },
+    "estimated_contact_period_s": {
+      "FL": {
+        "rising_edge_count": 81,
+        "mean_period_s": 0.24699999999999997,
+        "median_period_s": 0.2400000000000002
+      },
+      "FR": {
+        "rising_edge_count": 81,
+        "mean_period_s": 0.248,
+        "median_period_s": 0.2400000000000002
+      },
+      "RL": {
+        "rising_edge_count": 81,
+        "mean_period_s": 0.248,
+        "median_period_s": 0.2400000000000002
+      },
+      "RR": {
+        "rising_edge_count": 80,
+        "mean_period_s": 0.24734177215189876,
+        "median_period_s": 0.2400000000000002
+      }
+    }
+  }
+}

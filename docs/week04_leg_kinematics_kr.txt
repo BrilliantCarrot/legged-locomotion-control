@@ -1,0 +1,1083 @@
+4주차: Go2 다리 운동학 / FK / IK 기초
+========================================
+
+1. 이번 단계의 목표
+===================
+
+4주차의 목표는 다족보행 로봇의 다리 운동학을 이해하는 것이다.
+
+3주차에서는 다음 흐름을 봤다.
+
+policy action -> joint target -> PD actuator -> torque -> robot motion
+
+4주차에서는 그 앞뒤 관계를 한 단계 더 깊게 본다.
+
+joint angle -> foot position
+foot position -> joint angle
+
+즉 관절각이 발 위치를 어떻게 결정하는지, 그리고 원하는 발 위치를 만들기 위해 어떤 관절각이 필요한지를 직접 계산한다.
+
+
+2. 왜 FK/IK가 중요한가
+======================
+
+다족보행 제어에서 발은 매우 중요하다.
+
+로봇개가 걷는다는 것은 결국 다음 일을 반복하는 것이다.
+
+- 어떤 발은 지면을 지지한다.
+- 어떤 발은 공중으로 들어 올린다.
+- 들어 올린 발은 원하는 위치로 이동한다.
+- 다시 지면에 닿아 몸을 지탱한다.
+
+이때 제어 관점에서 중요한 질문은 두 가지다.
+
+첫 번째 질문:
+
+"현재 관절각이면 발이 어디에 있는가?"
+
+이것이 Forward Kinematics, FK다.
+
+두 번째 질문:
+
+"발을 이 위치로 보내려면 관절각을 얼마로 해야 하는가?"
+
+이것이 Inverse Kinematics, IK다.
+
+RL policy가 joint target을 직접 출력하더라도, 사람이 다족보행 제어를 이해하려면 FK/IK를 알아야 한다.
+왜냐하면 gait generator, foot trajectory, foothold planning, MPC, whole-body control은 대부분 foot position 또는 foot force 관점에서 생각하기 때문이다.
+
+
+3. Go2 다리 구조
+================
+
+Go2 한쪽 다리는 기본적으로 3개 구동 관절을 가진다.
+
+- hip joint
+- thigh joint
+- calf joint
+
+Isaac Lab에서 확인한 joint 이름은 예를 들어 앞왼쪽 다리 기준으로 다음과 같다.
+
+- FL_hip_joint
+- FL_thigh_joint
+- FL_calf_joint
+
+이번 첫 FK/IK 실습에서는 계산을 단순화하기 위해 hip ab/adduction 관절은 고정하고,
+thigh/calf 두 관절만 사용하는 2D sagittal-plane leg model을 만들었다.
+
+즉 이번 모델은 다음 관계를 본다.
+
+thigh angle + calf angle -> foot x/z position
+
+여기서 x는 전방 방향, z_down은 아래 방향이다.
+
+
+4. 사용한 단순화 모델
+=====================
+
+이번 스크립트:
+
+scripts/analyze_go2_leg_kinematics.py
+
+출력 폴더:
+
+experiments/week04
+
+사용한 링크 길이:
+
+- thigh length: 0.213 m
+- calf length: 0.213 m
+- hip lateral offset: 0.0955 m
+
+단, 이번 2D FK/IK에서는 hip lateral offset은 문서화만 하고 직접 계산에는 사용하지 않는다.
+이 값은 나중에 3D leg kinematics로 확장할 때 사용한다.
+
+
+5. 좌표계 정의
+==============
+
+이번 실습의 좌표계는 다음과 같다.
+
+- x: hip/thigh joint 기준 전방
+- z_down: hip/thigh joint 기준 아래 방향
+
+각도 정의:
+
+- q_thigh = 0, q_calf = 0이면 다리가 아래로 완전히 펴진 상태
+- q_thigh는 허벅지 링크의 pitch 각도
+- q_calf는 허벅지 링크 기준 종아리 링크의 상대 각도
+
+이 좌표계는 수식과 그림을 이해하기 쉽게 만들기 위한 단순화 좌표계다.
+
+
+6. Forward Kinematics
+=====================
+
+Forward Kinematics는 관절각을 넣으면 발 위치가 나오는 계산이다.
+
+사용한 식:
+
+x = L1 * sin(q_thigh) + L2 * sin(q_thigh + q_calf)
+
+z_down = L1 * cos(q_thigh) + L2 * cos(q_thigh + q_calf)
+
+여기서:
+
+- L1: thigh length
+- L2: calf length
+- q_thigh: thigh joint angle
+- q_calf: calf joint angle
+
+이 식의 의미는 간단하다.
+
+허벅지 링크 끝 위치를 먼저 구하고,
+그 끝에서 종아리 링크가 이어진다고 보면 된다.
+
+
+7. Inverse Kinematics
+=====================
+
+Inverse Kinematics는 원하는 발 위치를 넣으면 관절각이 나오는 계산이다.
+
+입력:
+
+- 원하는 foot x
+- 원하는 foot z_down
+
+출력:
+
+- q_thigh
+- q_calf
+
+IK에서는 먼저 발까지의 거리 r을 본다.
+
+r^2 = x^2 + z_down^2
+
+그 다음 2-link 기구학의 cosine law를 사용해서 calf 각도를 계산한다.
+
+cos(q_calf) = (r^2 - L1^2 - L2^2) / (2 * L1 * L2)
+
+이 값이 -1보다 작거나 1보다 크면, 그 foot position은 물리적으로 닿을 수 없는 위치다.
+즉 unreachable workspace다.
+
+이번 실습에서는 Go2의 기본 다리 접힘 방향에 맞춰 calf angle을 음수 방향으로 선택했다.
+
+
+8. 생성된 산출물
+================
+
+생성된 파일:
+
+- experiments/week04/go2_leg_kinematics_report.txt
+- experiments/week04/go2_leg_kinematics_metrics.json
+- experiments/week04/go2_planar_leg_workspace.png
+- experiments/week04/go2_ik_foot_trajectory.png
+- experiments/week04/go2_planar_leg_workspace.csv
+- experiments/week04/go2_ik_foot_trajectory.csv
+
+GitHub에는 CSV raw data는 .gitignore에 의해 제외된다.
+하지만 report, JSON, PNG는 포트폴리오 산출물로 남길 수 있다.
+
+
+9. 주요 결과
+============
+
+앞다리 기본 자세:
+
+- q_thigh: 0.8000 rad
+- q_calf: -1.5000 rad
+- foot x: 0.0156 m
+- foot z_down: 0.3113 m
+
+즉 기본 자세에서 발은 hip/thigh joint 기준 거의 바로 아래에 있으며,
+약 31.1 cm 아래 위치한다.
+
+IK 기반 foot trajectory 결과:
+
+- samples: 200
+- reachable ratio: 1.0000
+- hard joint limit violation ratio: 0.0000
+- soft joint limit violation ratio: 0.0000
+- max FK/IK position error: 거의 0 mm
+- q_thigh range: [0.6544, 1.1301] rad
+- q_calf range: [-1.7437, -1.5017] rad
+
+해석:
+
+이번에 만든 foot trajectory는 Go2 앞다리의 단순화된 2D workspace 안에 완전히 들어온다.
+따라서 IK가 모든 샘플에서 성공했고, joint limit도 넘지 않았다.
+
+
+10. 결과 그림 해석
+==================
+
+go2_planar_leg_workspace.png
+
+이 그림은 thigh/calf 관절이 soft joint limit 안에서 움직일 때 발이 도달할 수 있는 영역을 보여준다.
+
+점들이 모인 영역:
+
+- 발이 갈 수 있는 workspace
+
+빨간 선:
+
+- 우리가 명령한 foot trajectory
+
+검은 점:
+
+- Go2 앞다리 기본 자세에서의 foot position
+
+중요한 점:
+
+foot trajectory가 workspace 밖으로 나가면 IK가 실패한다.
+즉 원하는 발 위치를 만들 수 없다.
+
+
+go2_ik_foot_trajectory.png
+
+이 그림은 세 가지를 보여준다.
+
+- 원하는 foot x/z trajectory
+- 그 foot trajectory를 만들기 위한 q_thigh/q_calf trajectory
+- FK로 다시 검증한 position error
+
+여기서 position error가 거의 0이라는 것은,
+IK로 계산한 관절각을 다시 FK에 넣었을 때 원래 foot position이 잘 복원된다는 뜻이다.
+
+
+11. 면접 / 포트폴리오용 설명
+============================
+
+면접에서는 다음처럼 설명할 수 있어야 한다.
+
+"3주차에서는 PPO policy action이 joint target으로 변환되고 PD actuator가 torque를 생성하는 joint-space 제어 흐름을 분석했습니다."
+
+"4주차에서는 이 joint-space 명령이 실제 발 위치와 어떻게 연결되는지 이해하기 위해 Go2 다리의 단순화된 2-link planar kinematics를 직접 구현했습니다."
+
+"Forward kinematics로 joint angle에서 foot position을 계산했고, inverse kinematics로 원하는 foot position을 만들기 위한 thigh/calf joint angle을 계산했습니다."
+
+"또한 foot trajectory가 reachable workspace 안에 있는지, joint limit을 위반하지 않는지, FK/IK round-trip error가 얼마나 작은지 확인했습니다."
+
+"이 과정을 통해 RL locomotion policy뿐 아니라 classical gait generator, foot trajectory planning, IK 기반 joint target 생성까지 연결되는 기본 제어 구조를 이해했습니다."
+
+
+12. 반드시 기억해야 할 핵심
+============================
+
+FK:
+
+joint angle -> foot position
+
+IK:
+
+foot position -> joint angle
+
+3주차:
+
+action -> joint target -> torque
+
+4주차:
+
+joint target <-> foot position
+
+이 둘을 연결하면 다음 구조가 된다.
+
+desired foot trajectory
+-> IK
+-> joint target
+-> PD actuator
+-> torque
+-> robot motion
+
+이 구조가 다족보행 제어에서 매우 중요하다.
+나중에 trot gait generator, MPC, whole-body control을 공부할 때도 이 관계가 계속 나온다.
+
+
+13. 다음에 할 일
+================
+
+이번 단계는 4주차의 첫 작업이다.
+
+다음 단계에서는 다음 중 하나로 확장한다.
+
+- hip joint까지 포함한 3D leg kinematics
+- 네 다리 전체의 hip 위치를 body frame 안에 배치
+- foot trajectory를 네 다리에 phase 차이를 두고 적용
+- IK로 만든 joint trajectory를 3주차 PD target 구조와 연결
+
+
+14. 3D leg kinematics 확장
+==========================
+
+다음 스크립트를 추가했다.
+
+scripts/analyze_go2_leg_kinematics_3d.py
+
+이 스크립트는 기존 2D 모델에 hip joint를 추가한다.
+
+2D 모델:
+
+q_thigh, q_calf -> foot x, z_down
+
+3D 모델:
+
+q_hip, q_thigh, q_calf -> foot x, y, z_down
+
+즉 이번 단계에서는 Go2 앞왼쪽 다리 FL 기준으로 다음 세 관절을 모두 사용한다.
+
+- FL_hip_joint
+- FL_thigh_joint
+- FL_calf_joint
+
+
+15. 3D 모델의 의미
+==================
+
+2D 모델에서는 발이 앞뒤와 위아래로만 움직였다.
+
+즉:
+
+- x forward
+- z_down
+
+만 다뤘다.
+
+하지만 실제 다리는 좌우 방향도 움직인다.
+이 좌우 방향을 만드는 것이 hip ab/adduction joint다.
+
+이번 3D 단순화 모델에서는 thigh/calf로 만든 sagittal-plane leg를 먼저 계산한 뒤,
+hip joint가 이 leg plane을 y-z_down 평면에서 회전시키는 방식으로 모델링했다.
+
+좌표계:
+
+- x: 전방
+- y: 왼쪽
+- z_down: 아래
+
+왼쪽 다리는 side_sign = +1,
+오른쪽 다리는 side_sign = -1로 확장할 수 있다.
+
+
+16. 3D FK 구조
+==============
+
+먼저 2D 평면에서 thigh/calf 결과를 계산한다.
+
+x_plane = L1 * sin(q_thigh) + L2 * sin(q_thigh + q_calf)
+
+z_plane = L1 * cos(q_thigh) + L2 * cos(q_thigh + q_calf)
+
+그 다음 hip joint가 lateral offset과 z_plane을 회전시킨다.
+
+y = side * hip_offset * cos(q_hip) - z_plane * sin(q_hip)
+
+z_down = side * hip_offset * sin(q_hip) + z_plane * cos(q_hip)
+
+그리고 x는 그대로 사용한다.
+
+x = x_plane
+
+이 구조의 의미:
+
+- thigh/calf는 주로 전후/상하 foot 위치를 만든다.
+- hip은 주로 좌우 foot 위치를 만든다.
+- 실제 3D foot position은 이 세 관절이 함께 결정한다.
+
+
+17. 3D IK 구조
+==============
+
+3D IK는 다음 순서로 풀었다.
+
+1. 원하는 foot x, y, z_down을 입력으로 받는다.
+2. y-z_down 평면에서 hip 회전에 해당하는 q_hip을 계산한다.
+3. hip 회전을 제거하면 다시 2D planar problem이 된다.
+4. 남은 x, z_plane에 대해 기존 2-link IK를 사용해 q_thigh, q_calf를 구한다.
+5. 계산한 q_hip, q_thigh, q_calf를 다시 3D FK에 넣어 foot position이 복원되는지 확인한다.
+
+즉 3D IK도 한 번에 복잡하게 푸는 것이 아니라,
+hip 방향 문제와 planar thigh/calf 문제로 나누어 풀었다.
+
+
+18. 3D 산출물
+=============
+
+생성된 파일:
+
+- experiments/week04/go2_3d_leg_kinematics_report.txt
+- experiments/week04/go2_3d_leg_kinematics_metrics.json
+- experiments/week04/go2_3d_leg_workspace.png
+- experiments/week04/go2_3d_leg_workspace_projections.png
+- experiments/week04/go2_3d_ik_foot_trajectory.png
+- experiments/week04/go2_3d_leg_workspace.csv
+- experiments/week04/go2_3d_ik_foot_trajectory.csv
+
+현재 스크립트에서는 matplotlib 경로 충돌을 보정해서,
+workspace plot을 실제 Matplotlib Axes3D 3D plot으로 저장한다.
+
+또한 분석 보조용으로 XY, XZ, YZ 세 방향 2D projection도 함께 저장했다.
+
+
+19. 3D 결과
+===========
+
+FL 기본 자세:
+
+- q_hip: 0.1000 rad
+- q_thigh: 0.8000 rad
+- q_calf: -1.5000 rad
+- foot x: 0.0156 m
+- foot y: 0.0639 m
+- foot z_down: 0.3193 m
+
+3D IK trajectory 결과:
+
+- samples: 240
+- reachable ratio: 1.0000
+- hard joint limit violation ratio: 0.0000
+- soft joint limit violation ratio: 0.0000
+- max FK/IK position error: 거의 0 mm
+- q_hip range: [0.0427, 0.1765] rad
+- q_thigh range: [0.6331, 1.1196] rad
+- q_calf range: [-1.7561, -1.4683] rad
+
+해석:
+
+이번 3D foot trajectory는 x, y, z_down 방향으로 움직이지만,
+모든 점이 단순화된 Go2 FL leg workspace 안에 있다.
+또한 hard/soft joint limit을 넘지 않았고,
+IK 결과를 다시 FK로 검증했을 때 foot position error가 거의 0이다.
+
+
+20. 포트폴리오용 설명 추가
+==========================
+
+다음처럼 설명할 수 있다.
+
+"2D planar FK/IK에서 출발해 hip ab/adduction joint를 포함한 3-DOF leg kinematics로 확장했습니다."
+
+"Thigh/calf는 sagittal plane에서 foot의 forward/down 위치를 만들고, hip joint는 y-z 평면 회전을 통해 lateral foot position을 만든다는 구조로 해석했습니다."
+
+"원하는 3D foot trajectory를 q_hip, q_thigh, q_calf joint trajectory로 변환하고, FK/IK round-trip error와 joint limit violation을 측정했습니다."
+
+"실험 결과 3D trajectory는 reachable ratio 1.0, joint limit violation 0, FK/IK error 거의 0 mm로 검증되었습니다."
+
+
+21. 다음 단계 업데이트
+=====================
+
+이제 4주차의 자연스러운 다음 단계는 네 다리 전체로 확장하는 것이다.
+
+현재:
+
+FL 한 다리의 3D FK/IK
+
+다음:
+
+FL, FR, RL, RR 네 다리의 hip 위치를 body frame에 배치하고,
+각 다리의 foot trajectory를 phase 차이를 두어 생성한다.
+
+즉 다음 목표는:
+
+body frame
+-> four leg hip positions
+-> per-leg foot target
+-> per-leg IK
+-> 12D joint target
+
+이다.
+
+
+22. 네 다리 전체 body-frame kinematics
+======================================
+
+다음 스크립트를 추가했다.
+
+scripts/analyze_go2_four_leg_kinematics.py
+
+이 스크립트의 목표는 한 다리 IK를 네 다리 전체로 확장하는 것이다.
+
+이전 단계:
+
+FL 한 다리의 3D IK
+
+이번 단계:
+
+FL, FR, RL, RR 네 다리의 body-frame foot target
+-> 각 다리별 IK
+-> 12D joint target
+
+즉 다음 구조를 만든다.
+
+body frame foot targets
+-> per-leg IK
+-> q_hip, q_thigh, q_calf for each leg
+-> 12D joint target vector
+
+
+23. Body Frame과 Hip Mount Position
+===================================
+
+body frame은 로봇 몸통 중심을 기준으로 한 좌표계다.
+
+이번 단순화 모델에서는 Go2의 hip mount 위치를 다음처럼 배치했다.
+
+- FL: x= 0.1934, y= 0.0465, z_down=0.0
+- FR: x= 0.1934, y=-0.0465, z_down=0.0
+- RL: x=-0.1934, y= 0.0465, z_down=0.0
+- RR: x=-0.1934, y=-0.0465, z_down=0.0
+
+여기서:
+
+- x 양수: 앞쪽
+- x 음수: 뒤쪽
+- y 양수: 왼쪽
+- y 음수: 오른쪽
+
+중요한 점:
+
+각 다리 IK는 hip 기준 local foot position으로 푼다.
+하지만 네 다리를 함께 보려면 foot target을 body frame에서 표현해야 한다.
+
+그래서 변환은 다음 순서다.
+
+body-frame foot target
+-> hip mount position을 빼서 leg-frame foot target으로 변환
+-> 해당 leg의 IK 수행
+-> q_hip, q_thigh, q_calf 계산
+
+
+24. 12D Joint Target
+====================
+
+Go2는 네 다리이고, 각 다리는 3개 관절을 가진다.
+
+따라서 전체 joint target은 12차원이다.
+
+이번 분석에서 사용한 joint order:
+
+FL_hip_joint, FR_hip_joint, RL_hip_joint, RR_hip_joint,
+FL_thigh_joint, FR_thigh_joint, RL_thigh_joint, RR_thigh_joint,
+FL_calf_joint, FR_calf_joint, RL_calf_joint, RR_calf_joint
+
+이 순서는 Isaac Lab policy/action 분석에서 확인한 joint order와 맞춘 것이다.
+
+즉 이제 다음 변환이 가능하다.
+
+foot target 4개
+-> IK 4번
+-> 12D joint target
+
+
+25. 네 다리 FK/IK 결과
+======================
+
+생성된 파일:
+
+- experiments/week04/go2_four_leg_kinematics_report.txt
+- experiments/week04/go2_four_leg_kinematics_metrics.json
+- experiments/week04/go2_four_leg_body_frame_targets.png
+- experiments/week04/go2_four_leg_12d_joint_targets.png
+- experiments/week04/go2_four_leg_kinematics_timeseries.csv
+
+주요 결과:
+
+- samples: 240
+- joint target dimension: 12
+- global reachable ratio: 1.0000
+- global hard joint limit violation ratio: 0.0000
+- global soft joint limit violation ratio: 0.0000
+- global max FK/IK position error: 거의 0 mm
+- mean 12D joint step: 0.008369 rad/sample
+- max 12D joint step: 0.013283 rad/sample
+
+해석:
+
+네 다리의 body-frame foot trajectory가 모두 각 다리 workspace 안에 들어왔고,
+각 다리별 IK가 성공했으며,
+joint limit도 넘지 않았다.
+
+또한 IK 결과를 다시 body-frame FK로 복원했을 때 position error가 거의 0이다.
+
+
+26. 이번 단계의 의미
+====================
+
+이제 단순히 한 다리의 IK를 아는 수준을 넘어서,
+네 다리 전체 foot target을 12개 joint target으로 바꿀 수 있게 되었다.
+
+이것은 다음 단계인 trot gait generator의 바로 이전 단계다.
+
+왜냐하면 trot gait generator는 결국 네 다리의 foot trajectory를 만들고,
+그 foot trajectory를 IK로 joint target으로 바꾸어야 하기 때문이다.
+
+즉 다음 구조가 준비되었다.
+
+trot phase
+-> four foot trajectories
+-> four-leg IK
+-> 12D joint target
+-> PD actuator
+-> robot motion
+
+
+27. 포트폴리오용 설명 추가
+==========================
+
+다음처럼 설명할 수 있다.
+
+"단일 다리 3D IK를 네 다리 전체 body-frame kinematics로 확장했습니다."
+
+"FL/FR/RL/RR hip mount position을 body frame에 배치하고, 각 foot target을 leg frame으로 변환한 뒤 per-leg IK를 적용했습니다."
+
+"그 결과 네 다리 foot targets를 Isaac Lab joint order에 맞는 12D joint target vector로 변환할 수 있었습니다."
+
+"분석 결과 reachable ratio 1.0, joint limit violation 0, FK/IK round-trip error 거의 0 mm로 검증했습니다."
+
+
+28. Trot gait generator + IK 연결
+=================================
+
+이번 단계에서는 네 다리 IK 앞에 gait generator를 붙였다.
+
+추가한 스크립트:
+
+scripts/analyze_go2_trot_gait_ik.py
+
+이 스크립트의 흐름은 다음과 같다.
+
+trot phase
+-> stance/swing body-frame foot targets
+-> per-leg IK
+-> Isaac Lab joint order의 12D joint target
+
+즉 이제 단순히 사람이 임의로 만든 foot trajectory를 IK로 푸는 수준을 넘어서,
+"보행 주기 phase"를 입력으로 받아 네 발의 목표 궤적과 접촉 상태를 만들 수 있게 되었다.
+
+
+29. Trot gait의 핵심 개념
+=========================
+
+trot은 로봇개에서 매우 자주 쓰이는 보행 패턴이다.
+
+핵심은 대각선 다리쌍이 함께 움직인다는 점이다.
+
+- FL/RR: 앞왼쪽 + 뒤오른쪽
+- FR/RL: 앞오른쪽 + 뒤왼쪽
+
+이번 generator에서는 phase offset을 다음처럼 두었다.
+
+- FL/RR: phase offset 0.0
+- FR/RL: phase offset 0.5
+
+phase offset 0.5는 한 주기의 절반만큼 반대 위상이라는 뜻이다.
+
+그래서 FL/RR이 stance이면 FR/RL은 주로 swing이고,
+FR/RL이 stance이면 FL/RR은 주로 swing이 된다.
+
+이것이 trot-like gait의 기본 구조다.
+
+
+30. Stance와 Swing
+==================
+
+한 다리의 보행 주기는 크게 두 구간으로 나뉜다.
+
+stance:
+
+발이 지면을 지지하는 구간이다.
+세계 좌표계로 보면 발은 지면에 붙어 있고, 로봇 몸통이 앞으로 움직인다.
+그래서 body frame으로 보면 발이 앞쪽에서 뒤쪽으로 지나가는 것처럼 보인다.
+
+이번 코드에서는 stance 구간에서 foot x target을 다음처럼 만들었다.
+
+앞쪽 +stride/2
+-> 뒤쪽 -stride/2
+
+swing:
+
+발이 지면에서 떨어져 다음 착지 위치로 이동하는 구간이다.
+이번 코드에서는 swing 구간에서 foot x target을 다음처럼 만들었다.
+
+뒤쪽 -stride/2
+-> 앞쪽 +stride/2
+
+그리고 이때 발을 lift만큼 들어올린다.
+
+좌표계가 z_down이기 때문에, 발을 위로 들어올리면 z_down 값은 작아진다.
+
+
+31. Duty Factor
+===============
+
+duty factor는 한 다리가 한 주기 중 지면을 지지하는 비율이다.
+
+이번 기본값은 다음과 같다.
+
+duty factor = 0.55
+
+뜻:
+
+한 다리는 전체 주기의 55% 동안 stance이고,
+45% 동안 swing이다.
+
+duty factor가 0.5보다 크기 때문에,
+대각선 다리쌍이 교대되는 경계에서 짧은 네 발 지지 구간이 생긴다.
+
+이번 결과에서 four-feet support ratio가 0.1000인 이유가 이것이다.
+
+반대로 duty factor가 0.5보다 작으면 순간적으로 공중에 뜨는 flight 구간이 생길 수 있다.
+초기 안정성 검증용으로는 0.5보다 약간 큰 값을 쓰는 것이 해석하기 좋다.
+
+
+32. 생성된 산출물
+=================
+
+출력 폴더:
+
+experiments/week04/trot_gait
+
+생성된 파일:
+
+- go2_trot_gait_ik_report.txt
+- go2_trot_gait_ik_metrics.json
+- go2_trot_gait_ik_timeseries.csv
+- go2_trot_foot_targets_3d.png
+- go2_trot_contact_schedule.png
+- go2_trot_12d_joint_targets.png
+- go2_trot_foot_height_contact.png
+
+GitHub에는 CSV raw data는 제외하고,
+report, JSON, PNG를 포트폴리오 산출물로 남기는 것이 좋다.
+
+
+33. 주요 결과
+=============
+
+기본 gait command:
+
+- samples: 240
+- stride: 0.0800 m
+- lift: 0.0350 m
+- duty factor: 0.5500
+- lateral sway: 0.0040 m
+
+Desired support pattern:
+
+- mean feet in contact: 2.2000
+- diagonal-only support ratio: 0.9000
+- FL/RR only support ratio: 0.4500
+- FR/RL only support ratio: 0.4500
+- four-feet support ratio: 0.1000
+- no-feet support ratio: 0.0000
+
+IK validation:
+
+- global reachable ratio: 1.0000
+- global hard joint limit violation ratio: 0.0000
+- global soft joint limit violation ratio: 0.0000
+- global max FK/IK position error: 거의 0 mm
+- mean 12D joint step: 0.008615 rad/sample
+- max 12D joint step: 0.012207 rad/sample
+
+해석:
+
+이번 trot foot trajectory는 네 다리 모두 workspace 안에 들어온다.
+IK가 모든 sample에서 성공했고, hard/soft joint limit도 넘지 않았다.
+또한 IK 결과를 다시 FK로 복원했을 때 foot target과 거의 완전히 일치했다.
+
+따라서 현재 gait generator는 수학적 운동학 관점에서는 유효하다.
+
+
+34. 이번 단계의 제어 관점 의미
+==============================
+
+이번 단계는 다족보행 제어에서 매우 중요한 전환점이다.
+
+이전까지는 다음을 공부했다.
+
+관절각 -> 발 위치
+발 위치 -> 관절각
+
+이번부터는 다음을 다룬다.
+
+보행 phase -> 발 목표 궤적 -> 관절 목표값
+
+즉 "발을 어디에 둘 것인가"라는 상위 보행 계획과
+"그 발 위치를 만들기 위해 관절을 어떻게 움직일 것인가"라는 IK 제어가 연결되었다.
+
+실제 다족보행 제어 엔지니어 관점에서는 이 연결이 중요하다.
+
+왜냐하면 gait generator, foothold planner, MPC, whole-body controller가 대부분
+foot target, contact schedule, desired force를 중심으로 동작하기 때문이다.
+
+
+35. Isaac Lab rollout과의 연결
+==============================
+
+바로 이전에 만든 Isaac Lab foot position probe는 실제 pretrained policy rollout에서 다음 데이터를 저장한다.
+
+- world-frame foot position
+- body-frame foot position
+- foot contact force
+- contact state
+
+이번 trot gait generator는 사람이 설계한 desired foot target과 desired contact schedule을 만든다.
+
+따라서 다음 비교가 가능해진다.
+
+1. 사람이 만든 trot target의 foot path와 Isaac policy rollout의 실제 foot path 비교
+2. desired contact schedule과 실제 contact state 비교
+3. stride, lift, duty factor가 실제 policy의 보행 패턴과 얼마나 비슷한지 비교
+4. 사람이 설계한 IK 기반 joint target이 실제 RL policy action과 어떤 차이가 있는지 분석
+
+이 비교가 다음 단계의 핵심이다.
+
+
+36. 포트폴리오/면접용 설명
+==========================
+
+다음처럼 설명할 수 있다.
+
+"Go2의 단순화된 body-frame four-leg kinematics 위에 trot gait generator를 구현했습니다."
+
+"보행 phase, stride, lift, duty factor를 입력으로 받아 네 발의 stance/swing foot target과 desired contact schedule을 생성했습니다."
+
+"생성된 네 발의 body-frame target을 per-leg IK로 변환하여 Isaac Lab joint order에 맞는 12D joint target을 만들었습니다."
+
+"FK/IK round-trip 검증 결과 reachable ratio 1.0, joint limit violation 0, position error 거의 0 mm로 확인했습니다."
+
+"또한 desired contact schedule에서 FL/RR과 FR/RL 대각선 지지쌍이 교대로 나타나는 trot-like support pattern을 정량화했습니다."
+
+
+37. 설계한 trot gait와 Isaac Lab rollout 비교
+=============================================
+
+이번 단계에서는 우리가 직접 만든 trot gait generator 결과와,
+Isaac Lab pretrained PPO policy rollout에서 측정한 실제 foot motion을 비교했다.
+
+추가한 스크립트:
+
+scripts/compare_go2_trot_vs_isaac_rollout.py
+
+입력 데이터:
+
+- experiments/week04/trot_gait/go2_trot_gait_ik_timeseries.csv
+- experiments/week04/isaac_rollout/go2_foot_position_probe.csv
+
+출력 폴더:
+
+experiments/week04/trot_vs_isaac
+
+생성된 주요 파일:
+
+- go2_trot_vs_isaac_report.txt
+- go2_trot_vs_isaac_metrics.json
+- go2_trot_vs_isaac_support_metrics.csv
+- go2_trot_vs_isaac_contact_threshold_sensitivity.csv
+- go2_trot_vs_isaac_contact_comparison.png
+- go2_trot_vs_isaac_support_metrics.png
+- go2_trot_vs_isaac_foot_workspace_3d.png
+- go2_trot_vs_isaac_foot_ranges.png
+- go2_trot_vs_isaac_contact_threshold_sensitivity.png
+
+
+38. 왜 바로 tracking error를 비교하지 않았나
+============================================
+
+이번 비교는 다음 두 대상을 비교한다.
+
+1. 우리가 설계한 trot gait generator
+2. Isaac Lab PPO pretrained policy가 실제로 만든 보행
+
+이 둘은 같은 controller가 아니다.
+
+우리가 만든 trot gait는 다음을 출력한다.
+
+- desired foot target
+- desired contact schedule
+- IK 기반 12D joint target
+
+반면 Isaac Lab PPO rollout은 pretrained neural network policy가 직접 action을 내고,
+그 결과로 로봇이 움직인 measured result다.
+
+따라서 지금 단계에서는 다음처럼 1:1 tracking error를 계산하면 안 된다.
+
+designed foot target - PPO measured foot position
+
+이 값은 "우리 controller가 얼마나 잘 추종했는가"가 아니라,
+"서로 다른 두 보행 방식이 얼마나 다른가"를 의미하기 때문이다.
+
+그래서 이번에는 pattern-level comparison을 했다.
+
+비교한 항목:
+
+- foot workspace range
+- stance ratio
+- diagonal-only support ratio
+- four-feet support ratio
+- two-feet support ratio
+- contact transition count
+- contact force threshold sensitivity
+
+
+39. Contact threshold 해석이 중요한 이유
+========================================
+
+처음 probe CSV에는 contact_state가 저장되어 있다.
+
+이 contact_state는 다음 기준으로 만들었다.
+
+contact_force_norm > 1N
+
+하지만 1N은 매우 낮은 기준이다.
+발이 아주 가볍게 닿거나, contact sensor가 작은 힘을 잡아도 contact로 기록될 수 있다.
+
+그래서 1N 기준으로 보면 Isaac rollout은 거의 항상 네 발 접촉처럼 보인다.
+
+실제로 raw logged contact_state 기준 stance ratio는 다음과 같았다.
+
+- FL: 0.9970
+- FR: 0.9960
+- RL: 0.9960
+- RR: 0.9890
+
+이 값만 보면 "PPO policy가 trot을 하지 않는다"고 잘못 해석할 수 있다.
+
+하지만 foot contact force threshold를 30N으로 높여,
+실제로 하중을 지지하는 load-bearing contact에 가깝게 보면 결과가 달라진다.
+
+
+40. 30N 하중 지지 기준에서의 비교 결과
+======================================
+
+이번 비교에서는 actual support pattern을 다음 기준으로 다시 계산했다.
+
+contact_force_norm > 30N
+
+주요 결과:
+
+- mean feet in contact
+  - designed: 2.2000
+  - actual Isaac: 2.0460
+
+- diagonal-only support ratio
+  - designed: 0.9000
+  - actual Isaac: 0.7860
+
+- two-feet support ratio
+  - designed: 0.9000
+  - actual Isaac: 0.8910
+
+- four-feet support ratio
+  - designed: 0.1000
+  - actual Isaac: 0.0040
+
+- no-feet support ratio
+  - designed: 0.0000
+  - actual Isaac: 0.0030
+
+해석:
+
+30N 기준으로 보면 Isaac PPO rollout도 상당히 trot-like한 대각선 지지 패턴을 보인다.
+
+특히 two-feet support ratio는 설계값 0.9000과 실제값 0.8910으로 매우 비슷하다.
+diagonal-only support ratio도 설계값 0.9000, 실제값 0.7860으로 같은 방향의 패턴을 보인다.
+
+다만 실제 PPO rollout은 완벽한 수학적 trot generator가 아니므로,
+짧은 three-feet support, one-foot support, no-feet support가 나타난다.
+
+
+41. Contact threshold sensitivity
+=================================
+
+threshold를 바꾸면 gait metric이 크게 달라진다.
+
+주요 threshold 결과:
+
+- 1N:
+  - mean feet in contact: 3.978
+  - diagonal-only support ratio: 0.000
+  - four-feet support ratio: 0.989
+
+- 20N:
+  - mean feet in contact: 2.869
+  - diagonal-only support ratio: 0.190
+  - four-feet support ratio: 0.119
+
+- 30N:
+  - mean feet in contact: 2.046
+  - diagonal-only support ratio: 0.786
+  - four-feet support ratio: 0.004
+
+- 40N:
+  - mean feet in contact: 1.756
+  - diagonal-only support ratio: 0.717
+  - four-feet support ratio: 0.000
+
+해석:
+
+contact 분석에서는 threshold 선택이 결과 해석에 큰 영향을 준다.
+
+너무 낮은 threshold는 거의 모든 발을 contact로 만든다.
+너무 높은 threshold는 실제 지지 중인 발도 swing처럼 분류할 수 있다.
+
+이번 데이터에서는 30N 근처에서 평균 접지 발 수가 약 2개이고,
+diagonal-only support ratio가 높게 나와 trot-like support pattern 해석에 적절했다.
+
+
+42. 실제 contact period 추정
+============================
+
+30N 기준 contact rising edge를 이용해 실제 접촉 주기를 대략 추정했다.
+
+결과:
+
+- FL: mean period 0.2470 s
+- FR: mean period 0.2480 s
+- RL: mean period 0.2480 s
+- RR: mean period 0.2473 s
+
+해석:
+
+Isaac PPO rollout에서는 약 0.25초 간격으로 load-bearing contact 전환이 반복된다.
+이는 policy가 매우 빠른 발 접촉 리듬을 만들고 있다는 뜻이다.
+
+이 값은 나중에 우리가 만든 gait generator의 period를 정할 때 참고할 수 있다.
+
+
+43. 이번 단계의 제어 관점 의미
+==============================
+
+이번 단계에서 중요한 것은 단순히 그림을 그린 것이 아니다.
+
+우리는 다음 제어 분석 흐름을 만들었다.
+
+1. 사람이 설계한 gait generator를 만든다.
+2. IK로 12D joint target을 만든다.
+3. Isaac Lab 실제 rollout에서 body-frame foot position과 contact force를 로깅한다.
+4. 설계한 gait와 실제 policy 보행을 같은 지표로 비교한다.
+5. contact threshold sensitivity를 확인해 잘못된 gait 해석을 피한다.
+
+이 흐름은 실무에서도 중요하다.
+
+실제 다족보행 로봇 제어에서는 "로봇이 걷는다"는 것만 보면 부족하다.
+발이 언제 지면을 지지하는지,
+대각선 지지 패턴이 나오는지,
+하중 지지 접촉과 가벼운 접촉을 어떻게 구분할지,
+foot workspace가 설계 범위 안에 들어오는지 분석해야 한다.
+
+
+44. 포트폴리오/면접용 설명
+==========================
+
+다음처럼 설명할 수 있다.
+
+"직접 구현한 trot gait generator와 Isaac Lab pretrained PPO rollout의 foot motion/contact pattern을 비교 분석했습니다."
+
+"단순 contact_state 기준이 아니라 contact force threshold sensitivity를 분석하여, 1N 기준에서는 네 발 접촉처럼 보이지만 30N 하중 지지 기준에서는 diagonal-only support ratio가 0.786으로 trot-like pattern이 드러남을 확인했습니다."
+
+"설계 gait의 diagonal-only support ratio는 0.900, 실제 PPO rollout은 0.786으로, 두 방식 모두 대각선 지지 중심의 보행 특성을 보였습니다."
+
+"이 분석을 통해 foot trajectory, contact schedule, support pattern을 정량화하고, gait 해석에서 threshold 선택이 얼마나 중요한지 확인했습니다."

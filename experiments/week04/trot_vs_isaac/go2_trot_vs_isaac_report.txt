@@ -1,0 +1,60 @@
+Go2 designed trot gait vs Isaac Lab PPO rollout comparison
+
+Scope:
+- Designed trot: one-cycle body-frame foot targets and desired contact schedule.
+- Isaac rollout: measured foot positions and contacts from the pretrained PPO policy.
+- This is a gait-pattern comparison, not a same-controller tracking-error test.
+
+Support pattern comparison:
+- Actual support below is recomputed from foot contact force > 30.0 N.
+- The raw logged contact_state used > 1N and is reported separately because it marks almost all feet as contact.
+
+- mean_feet_in_contact: designed 2.2000, actual 2.0460, delta -0.1540
+- diagonal_only_support_ratio: designed 0.9000, actual 0.7860, delta -0.1140
+- fl_rr_only_support_ratio: designed 0.4500, actual 0.3380, delta -0.1120
+- fr_rl_only_support_ratio: designed 0.4500, actual 0.4480, delta -0.0020
+- four_feet_support_ratio: designed 0.1000, actual 0.0040, delta -0.0960
+- three_feet_support_ratio: designed 0.0000, actual 0.0730, delta +0.0730
+- two_feet_support_ratio: designed 0.9000, actual 0.8910, delta -0.0090
+- one_foot_support_ratio: designed 0.0000, actual 0.0290, delta +0.0290
+- no_feet_support_ratio: designed 0.0000, actual 0.0030, delta +0.0030
+
+Desired per-leg stance ratio:
+- FL: 0.5500
+- FR: 0.5500
+- RL: 0.5500
+- RR: 0.5500
+
+Actual per-leg stance ratio:
+- FL: 0.4170
+- FR: 0.6230
+- RL: 0.5250
+- RR: 0.4810
+
+Raw logged contact_state per-leg stance ratio (> 1N in probe):
+- FL: 0.9970
+- FR: 0.9960
+- RL: 0.9960
+- RR: 0.9890
+
+Actual contact transition count:
+- FL: 162
+- FR: 161
+- RL: 161
+- RR: 160
+
+Estimated actual contact period from rising edges:
+- FL: rising edges 81, mean period 0.2470 s
+- FR: rising edges 81, mean period 0.2480 s
+- RL: rising edges 81, mean period 0.2480 s
+- RR: rising edges 80, mean period 0.2473 s
+
+Interpretation:
+- The designed gait intentionally creates a clean trot pattern with high diagonal-only support.
+- With a low 1N contact threshold, Isaac contact_state is almost always four-feet contact.
+- With a load-bearing threshold around 30N, the PPO rollout shows a clear trot-like diagonal support pattern.
+- Differences are still expected because the PPO policy was not commanded to track this exact gait generator.
+
+Next control step:
+- Use this comparison to tune stride, lift, and duty factor toward the Isaac rollout pattern.
+- Later, feed IK joint targets into a low-level actuator path and compare actual tracking in simulation.

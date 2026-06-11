@@ -23,9 +23,7 @@ videos/
 plots/
 *.csv
 tsan*
-*.jpg
 logs/
-*.svg
 
 .vscode/
 
@@ -51,8 +49,16 @@ core.*
 *.pdf
 *.pgm
 
-
-
-
-# YOLO 관련
 *.pt
+
+*.jpg
+*.jpeg
+*.png
+*.svg
+*.webp
+*.gif
+*.bmp
+*.tif
+*.tiff
+!images/
+!images/**

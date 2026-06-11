@@ -1,3 +1,5 @@
+![Example Image](images/example_scene.png)
+
 # Isaac Lab Quadruped Locomotion Control & Navigation
 
 This workspace is for a quadruped locomotion project based on Isaac Lab, PPO
@@ -139,3 +141,21 @@ python3 scripts/simulate_1dof_pd.py
 ```
 
 Notes: [docs/week03_actuator_pd_control_kr.txt](docs/week03_actuator_pd_control_kr.txt)
+
+Generate Week 04 leg kinematics artifacts:
+
+```bash
+python3 scripts/analyze_go2_leg_kinematics.py
+python3 scripts/analyze_go2_leg_kinematics_3d.py
+python3 scripts/analyze_go2_four_leg_kinematics.py
+python3 scripts/analyze_go2_trot_gait_ik.py
+```
+
+Log Isaac Lab rollout foot positions for comparison with FK/IK results:
+
+```bash
+./scripts/isaaclab_go2_foot_position_probe.sh
+python3 scripts/compare_go2_trot_vs_isaac_rollout.py
+```
+
+Notes: [docs/week04_leg_kinematics_kr.txt](docs/week04_leg_kinematics_kr.txt)

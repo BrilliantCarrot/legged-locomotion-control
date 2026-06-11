@@ -1,0 +1,45 @@
+Go2 trot gait generator + IK analysis
+
+Pipeline:
+trot phase -> stance/swing body-frame foot targets -> per-leg IK -> 12D joint target
+
+Gait command:
+- samples: 240
+- stride: 0.0800 m
+- lift: 0.0350 m
+- duty factor: 0.5500
+- lateral sway: 0.0040 m
+
+Trot phase offsets:
+- FL/RR: 0.0
+- FR/RL: 0.5
+
+Desired support pattern:
+- mean feet in contact: 2.2000
+- diagonal-only support ratio: 0.9000
+- FL/RR only support ratio: 0.4500
+- FR/RL only support ratio: 0.4500
+- four-feet support ratio: 0.1000
+- no-feet support ratio: 0.0000
+
+IK validation:
+- global reachable ratio: 1.0000
+- global hard joint limit violation ratio: 0.0000
+- global soft joint limit violation ratio: 0.0000
+- global max FK/IK position error: 0.000000 mm
+- global mean FK/IK position error: 0.000000 mm
+- mean 12D joint step: 0.008615 rad/sample
+- max 12D joint step: 0.012207 rad/sample
+
+Per-leg summary:
+- FL: stance 0.5500, reachable 1.0000, hard violation 0.0000, soft violation 0.0000, max error 0.000000 mm
+- FR: stance 0.5500, reachable 1.0000, hard violation 0.0000, soft violation 0.0000, max error 0.000000 mm
+- RL: stance 0.5500, reachable 1.0000, hard violation 0.0000, soft violation 0.0000, max error 0.000000 mm
+- RR: stance 0.5500, reachable 1.0000, hard violation 0.0000, soft violation 0.0000, max error 0.000000 mm
+
+Interpretation:
+- This is the first explicit gait-generator layer in the project.
+- The diagonal phase relation creates a trot-like desired support pattern.
+- IK converts each desired foot position into q_hip, q_thigh, and q_calf.
+- The 12D joint target is ordered to match the Isaac Lab Go2 joint order.
+- This result can later be compared against Isaac Lab rollout foot positions and contacts.

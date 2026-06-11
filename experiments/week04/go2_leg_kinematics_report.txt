@@ -1,0 +1,43 @@
+Go2 leg kinematics analysis
+
+Model scope:
+- This is a simplified 2D sagittal-plane leg model.
+- The Go2 hip ab/adduction joint is held fixed in this first FK/IK step.
+- The thigh and calf joints are modeled as a two-link serial chain.
+
+Coordinate convention:
+- x: forward from the hip/thigh joint
+- z_down: downward from the hip/thigh joint
+- q_thigh = 0, q_calf = 0 means the leg is straight downward.
+
+Link lengths used:
+- hip lateral offset, documented but not used in 2D FK: 0.0955 m
+- thigh length: 0.2130 m
+- calf length: 0.2130 m
+
+FK equations:
+x = L1 * sin(q_thigh) + L2 * sin(q_thigh + q_calf)
+z_down = L1 * cos(q_thigh) + L2 * cos(q_thigh + q_calf)
+
+Front-leg default pose:
+- q_thigh: 0.8000 rad
+- q_calf: -1.5000 rad
+- foot x: 0.0156 m
+- foot z_down: 0.3113 m
+
+IK trajectory result:
+- samples: 200
+- reachable ratio: 1.0000
+- hard joint limit violation ratio: 0.0000
+- soft joint limit violation ratio: 0.0000
+- max FK/IK position error: 0.000000 mm
+- mean FK/IK position error: 0.000000 mm
+- q_thigh range: [0.6544, 1.1301] rad
+- q_calf range: [-1.7437, -1.5017] rad
+- mean joint step: 0.005571 rad/sample
+- max joint step: 0.013280 rad/sample
+
+Interpretation:
+- FK answers: if the joint angles are known, where is the foot?
+- IK answers: if the desired foot position is known, what joint angles are needed?
+- This connects joint-space control from Week 03 to task-space foot control for gait generation.

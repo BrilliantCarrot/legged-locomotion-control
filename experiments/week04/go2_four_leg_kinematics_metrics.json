@@ -1,0 +1,131 @@
+{
+  "model": "simplified_body_frame_four_leg_go2_kinematics",
+  "samples": 240,
+  "joint_target_dimension": 12,
+  "joint_order": [
+    "FL_hip_joint",
+    "FR_hip_joint",
+    "RL_hip_joint",
+    "RR_hip_joint",
+    "FL_thigh_joint",
+    "FR_thigh_joint",
+    "RL_thigh_joint",
+    "RR_thigh_joint",
+    "FL_calf_joint",
+    "FR_calf_joint",
+    "RL_calf_joint",
+    "RR_calf_joint"
+  ],
+  "hip_body_positions_m": {
+    "FL": [
+      0.1934,
+      0.0465,
+      0.0
+    ],
+    "FR": [
+      0.1934,
+      -0.0465,
+      0.0
+    ],
+    "RL": [
+      -0.1934,
+      0.0465,
+      0.0
+    ],
+    "RR": [
+      -0.1934,
+      -0.0465,
+      0.0
+    ]
+  },
+  "default_body_foot_positions_m": {
+    "FL": {
+      "x_m": 0.20897848369107355,
+      "y_m": 0.1104437648780734,
+      "z_down_m": 0.31928875330025114
+    },
+    "FR": {
+      "x_m": 0.20897848369107355,
+      "y_m": -0.1104437648780734,
+      "z_down_m": 0.31928875330025114
+    },
+    "RL": {
+      "x_m": -0.11628431995861328,
+      "y_m": 0.11137225939014776,
+      "z_down_m": 0.31003477878827707
+    },
+    "RR": {
+      "x_m": -0.11628431995861328,
+      "y_m": -0.11137225939014776,
+      "z_down_m": 0.31003477878827707
+    }
+  },
+  "global_reachable_ratio": 1.0,
+  "global_hard_joint_limit_violation_ratio": 0.0,
+  "global_soft_joint_limit_violation_ratio": 0.0,
+  "global_max_fk_ik_position_error_m": 1.3597399555105182e-16,
+  "global_mean_fk_ik_position_error_m": 5.317279627317862e-17,
+  "mean_12d_joint_step_rad": 0.008368799884951221,
+  "max_12d_joint_step_rad": 0.013283322561664326,
+  "per_leg": {
+    "FL": {
+      "reachable_ratio": 1.0,
+      "hard_joint_limit_violation_ratio": 0.0,
+      "soft_joint_limit_violation_ratio": 0.0,
+      "max_fk_ik_position_error_m": 1.2719202621569003e-16,
+      "q_hip_min_rad": 0.06810276988309695,
+      "q_hip_max_rad": 0.14397546613546572,
+      "q_thigh_min_rad": 0.6691311072981186,
+      "q_thigh_max_rad": 1.0507258048967614,
+      "q_calf_min_rad": -1.7040490487190127,
+      "q_calf_max_rad": -1.485110300684568
+    },
+    "FR": {
+      "reachable_ratio": 1.0,
+      "hard_joint_limit_violation_ratio": 0.0,
+      "soft_joint_limit_violation_ratio": 0.0,
+      "max_fk_ik_position_error_m": 1.3597399555105182e-16,
+      "q_hip_min_rad": -0.14397546613546572,
+      "q_hip_max_rad": -0.06810276988309695,
+      "q_thigh_min_rad": 0.6691311072981186,
+      "q_thigh_max_rad": 1.0507258048967614,
+      "q_calf_min_rad": -1.7040490487190132,
+      "q_calf_max_rad": -1.485110300684568
+    },
+    "RL": {
+      "reachable_ratio": 1.0,
+      "hard_joint_limit_violation_ratio": 0.0,
+      "soft_joint_limit_violation_ratio": 0.0,
+      "max_fk_ik_position_error_m": 1.2177709378935645e-16,
+      "q_hip_min_rad": 0.06712794424156043,
+      "q_hip_max_rad": 0.1454757237365307,
+      "q_thigh_min_rad": 0.8963486525749351,
+      "q_thigh_max_rad": 1.2358102616551991,
+      "q_calf_min_rad": -1.6434149935880313,
+      "q_calf_max_rad": -1.4999999999999998
+    },
+    "RR": {
+      "reachable_ratio": 1.0,
+      "hard_joint_limit_violation_ratio": 0.0,
+      "soft_joint_limit_violation_ratio": 0.0,
+      "max_fk_ik_position_error_m": 1.2177709378935645e-16,
+      "q_hip_min_rad": -0.1454757237365307,
+      "q_hip_max_rad": -0.06712794424156043,
+      "q_thigh_min_rad": 0.8963486525749351,
+      "q_thigh_max_rad": 1.2358102616551991,
+      "q_calf_min_rad": -1.6434149935880313,
+      "q_calf_max_rad": -1.4999999999999998
+    }
+  },
+  "trajectory_command": {
+    "stride_m": 0.08,
+    "lift_m": 0.035,
+    "lateral_sway_m": 0.01,
+    "phase_offsets": {
+      "FL": 0.0,
+      "FR": 0.5,
+      "RL": 0.5,
+      "RR": 0.0
+    }
+  }
+}
